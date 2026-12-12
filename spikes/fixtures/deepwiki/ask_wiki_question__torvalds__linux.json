@@ -1,0 +1,50 @@
+{
+  "service": "deepwiki",
+  "tool": "ask_wiki_question",
+  "repoLabel": "very-large",
+  "repository": "torvalds/linux",
+  "capturedAt": "2026-12-12T11:56:52.935Z",
+  "arguments": {
+    "repoName": "torvalds/linux",
+    "question": "What are the main components, entry points, and purpose of torvalds/linux?"
+  },
+  "latencyMs": 8839,
+  "httpStatus": 200,
+  "httpLogs": [
+    {
+      "method": "POST",
+      "url": "https://mcp.deepwiki.com/mcp",
+      "status": 200,
+      "latencyMs": 407,
+      "headers": {
+        "cache-control": "no-cache, no-transform",
+        "connection": "keep-alive",
+        "content-type": "text/event-stream",
+        "date": "Sat, 12 Dec 2026 11:56:58 GMT",
+        "server": "uvicorn",
+        "transfer-encoding": "chunked",
+        "vary": "Origin",
+        "x-accel-buffering": "no"
+      }
+    }
+  ],
+  "isError": false,
+  "errorText": null,
+  "response": {
+    "_meta": {
+      "fastmcp": {
+        "wrap_result": true
+      }
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "## Answer\n\nYou’re asking for an overview of the `torvalds/linux` repository: what the Linux kernel is for, its major components, and the paths by which it starts and handles requests. The repository describes the kernel as the core of a Linux operating system, managing hardware and system resources and providing services to other software. \n\n- **Purpose:** Linux is a Unix-like kernel aiming toward POSIX and Single UNIX Specification compliance; its documented capabilities include multitasking, virtual memory, memory management, and networking. \n- **Main components:** The supplied context highlights the architecture-specific code under `arch/`, the Virtual Filesystem Switch (VFS) and filesystems, memory management, scheduling, networking, and device and block drivers. `include/linux/fs.h` is a central VFS header; the storage path connects VFS/filesystem I/O through `iomap`, `struct bio`, and the multiqueue block layer. \n- **Entry points:** On x86-64, `arch/x86/entry/entry_64.S` documents the `SYSCALL` instruction as the entry for 64-bit system calls, and describes exception entry points there as well. UserMode Linux has a separate `linux_main()` startup function in `arch/um/kernel/um_arch.c`, which prepares early architecture state and calls `start_uml()`. \n\n## Notes\n\nThese are different kinds of “entry point”: `SYSCALL` is a runtime transition from a userspace process into the x86-64 kernel, while `linux_main()` is an architecture-specific UserMode Linux startup path. The supplied snippets do not provide a complete boot sequence or an exhaustive inventory of kernel subsystems. \n\nView this search on DeepWiki: https://deepwiki.com/search/a09c00b4-3cac-417b-b07a-b3354dcf7484\n"
+      }
+    ],
+    "structuredContent": {
+      "result": "## Answer\n\nYou’re asking for an overview of the `torvalds/linux` repository: what the Linux kernel is for, its major components, and the paths by which it starts and handles requests. The repository describes the kernel as the core of a Linux operating system, managing hardware and system resources and providing services to other software. \n\n- **Purpose:** Linux is a Unix-like kernel aiming toward POSIX and Single UNIX Specification compliance; its documented capabilities include multitasking, virtual memory, memory management, and networking. \n- **Main components:** The supplied context highlights the architecture-specific code under `arch/`, the Virtual Filesystem Switch (VFS) and filesystems, memory management, scheduling, networking, and device and block drivers. `include/linux/fs.h` is a central VFS header; the storage path connects VFS/filesystem I/O through `iomap`, `struct bio`, and the multiqueue block layer. \n- **Entry points:** On x86-64, `arch/x86/entry/entry_64.S` documents the `SYSCALL` instruction as the entry for 64-bit system calls, and describes exception entry points there as well. UserMode Linux has a separate `linux_main()` startup function in `arch/um/kernel/um_arch.c`, which prepares early architecture state and calls `start_uml()`. \n\n## Notes\n\nThese are different kinds of “entry point”: `SYSCALL` is a runtime transition from a userspace process into the x86-64 kernel, while `linux_main()` is an architecture-specific UserMode Linux startup path. The supplied snippets do not provide a complete boot sequence or an exhaustive inventory of kernel subsystems. \n\nView this search on DeepWiki: https://deepwiki.com/search/a09c00b4-3cac-417b-b07a-b3354dcf7484\n"
+    },
+    "isError": false
+  }
+}

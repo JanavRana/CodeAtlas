@@ -1,0 +1,52 @@
+{
+  "service": "deepwiki",
+  "tool": "ask_wiki_question",
+  "repoLabel": "post-generation",
+  "repository": "JanavRana/CodeAtlas",
+  "userConfirmedReadyAt": "2026-12-12T12:12:56Z",
+  "elapsedSinceReadyMs": 38911,
+  "capturedAt": "2026-12-12T12:13:44.844Z",
+  "arguments": {
+    "repoName": "JanavRana/CodeAtlas",
+    "question": "What are the main components, design decisions, and planned phases of JanavRana/CodeAtlas?"
+  },
+  "latencyMs": 9933,
+  "httpStatus": 200,
+  "httpLogs": [
+    {
+      "method": "POST",
+      "url": "https://mcp.deepwiki.com/mcp",
+      "status": 200,
+      "latencyMs": 510,
+      "headers": {
+        "cache-control": "no-cache, no-transform",
+        "connection": "keep-alive",
+        "content-type": "text/event-stream",
+        "date": "Sat, 12 Dec 2026 12:13:48 GMT",
+        "server": "uvicorn",
+        "transfer-encoding": "chunked",
+        "vary": "Origin",
+        "x-accel-buffering": "no"
+      }
+    }
+  ],
+  "isError": false,
+  "errorText": null,
+  "response": {
+    "_meta": {
+      "fastmcp": {
+        "wrap_result": true
+      }
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "## Answer\n\n`JanavRana/CodeAtlas` currently has only two documented components: a minimal `README.md` with the project title and placeholder text, and an MIT `LICENSE`. The available files do not describe any implemented software components, design decisions beyond that minimal structure and license, or planned development phases. \n\n## Notes\n\nThe repository context identifies no roadmap or phase plan; I can’t infer one from the files provided. \n\nView this search on DeepWiki: https://deepwiki.com/search/60e3cdfb-ea54-43cf-bee5-3ebda7795dcf\n"
+      }
+    ],
+    "structuredContent": {
+      "result": "## Answer\n\n`JanavRana/CodeAtlas` currently has only two documented components: a minimal `README.md` with the project title and placeholder text, and an MIT `LICENSE`. The available files do not describe any implemented software components, design decisions beyond that minimal structure and license, or planned development phases. \n\n## Notes\n\nThe repository context identifies no roadmap or phase plan; I can’t infer one from the files provided. \n\nView this search on DeepWiki: https://deepwiki.com/search/60e3cdfb-ea54-43cf-bee5-3ebda7795dcf\n"
+    },
+    "isError": false
+  }
+}

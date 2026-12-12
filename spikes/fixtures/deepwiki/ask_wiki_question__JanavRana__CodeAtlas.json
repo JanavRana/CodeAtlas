@@ -1,0 +1,42 @@
+{
+  "service": "deepwiki",
+  "tool": "ask_wiki_question",
+  "repoLabel": "never-indexed",
+  "repository": "JanavRana/CodeAtlas",
+  "capturedAt": "2026-12-12T11:55:48.202Z",
+  "arguments": {
+    "repoName": "JanavRana/CodeAtlas",
+    "question": "What are the main components, entry points, and purpose of JanavRana/CodeAtlas?"
+  },
+  "latencyMs": 427,
+  "httpStatus": 200,
+  "httpLogs": [
+    {
+      "method": "POST",
+      "url": "https://mcp.deepwiki.com/mcp",
+      "status": 200,
+      "latencyMs": 423,
+      "headers": {
+        "cache-control": "no-cache, no-transform",
+        "connection": "keep-alive",
+        "content-type": "text/event-stream",
+        "date": "Sat, 12 Dec 2026 11:56:01 GMT",
+        "server": "uvicorn",
+        "transfer-encoding": "chunked",
+        "vary": "Origin",
+        "x-accel-buffering": "no"
+      }
+    }
+  ],
+  "isError": true,
+  "errorText": null,
+  "response": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Error processing question: Repository not found. Visit https://deepwiki.com to index it. Requested repos: JanavRana/CodeAtlas"
+      }
+    ],
+    "isError": true
+  }
+}

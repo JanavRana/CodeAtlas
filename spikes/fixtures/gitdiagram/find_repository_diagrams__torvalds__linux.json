@@ -1,0 +1,54 @@
+{
+  "service": "gitdiagram",
+  "tool": "find_repository_diagrams",
+  "repoLabel": "very-large",
+  "repository": "torvalds/linux",
+  "capturedAt": "2026-12-12T11:57:28.352Z",
+  "arguments": {
+    "query": "torvalds/linux",
+    "limit": 5
+  },
+  "latencyMs": 310,
+  "httpStatus": 200,
+  "httpLogs": [
+    {
+      "method": "POST",
+      "url": "https://gitdiagram.com/mcp",
+      "status": 200,
+      "latencyMs": 309,
+      "headers": {
+        "access-control-allow-headers": "*, Authorization",
+        "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+        "access-control-allow-origin": "*",
+        "access-control-expose-headers": "*",
+        "access-control-max-age": "86400",
+        "alt-svc": "h3=\":443\"; ma=86400",
+        "cache-control": "no-store",
+        "cf-ray": "a68c8d90db068fcd-BOM",
+        "connection": "keep-alive",
+        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' wss://gitdiagram-presence.gitdiagram-presence.workers.dev; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
+        "content-type": "text/event-stream",
+        "date": "Sat, 12 Dec 2026 11:57:42 GMT",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "server": "cloudflare",
+        "server-timing": "edge;dur=236;desc=\"warm\"",
+        "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+        "transfer-encoding": "chunked",
+        "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+        "x-content-type-options": "nosniff",
+        "x-opennext": "1"
+      }
+    }
+  ],
+  "isError": false,
+  "errorText": null,
+  "response": {
+    "content": [
+      {
+        "type": "text",
+        "text": "GitDiagram diagrams matching \"torvalds/linux\" (1):\n\n- torvalds/linux (★ 257,664, 2026-12-10): https://gitdiagram.com/torvalds/linux\n\nCall get_repository_diagram with one of these for its explanation, components and Mermaid source."
+      }
+    ]
+  }
+}
