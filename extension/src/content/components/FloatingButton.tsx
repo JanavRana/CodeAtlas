@@ -1,36 +1,41 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { type ButtonPosition, type DockEdge } from '../../shared/storage';
+import type { PointerEvent, ReactNode } from 'react';
+import { useRef, useState } from 'react';
+import {
+  BUTTON_MARGIN,
+  BUTTON_SIZE,
+  clamp,
+  getButtonLeftPx,
+  getButtonTopPx,
+  snapButtonToEdge,
+  type ButtonPosition,
+  type ViewportSize,
+} from '../../shared/windowLayout';
 
 interface FloatingButtonProps {
   position: ButtonPosition;
+  viewport: ViewportSize;
   isOpen: boolean;
+  ariaLabel: string;
+  title: string;
   onToggle: () => void;
   onPositionChange: (next: ButtonPosition) => void;
+  children: ReactNode;
 }
 
-const BUTTON_SIZE = 48;
-const EDGE_MARGIN = 16;
 const DRAG_THRESHOLD_PX = 4;
-
-function clampTop(rawTop: number, viewportHeight: number): number {
-  return Math.min(
-    Math.max(EDGE_MARGIN, rawTop),
-    Math.max(EDGE_MARGIN, viewportHeight - BUTTON_SIZE - EDGE_MARGIN)
-  );
-}
 
 export function FloatingButton({
   position,
+  viewport,
   isOpen,
+  ariaLabel,
+  title,
   onToggle,
   onPositionChange,
+  children,
 }: FloatingButtonProps) {
-  const [viewport, setViewport] = useState(() => ({
-    width: window.innerWidth,
-    height: window.innerHeight,
-  }));
   const [dragCoords, setDragCoords] = useState<{ left: number; top: number } | null>(null);
-  const dragStateRef = useRef<{
+  const dragRef = useRef<{
     pointerId: number;
     startX: number;
     startY: number;
@@ -39,25 +44,17 @@ export function FloatingButton({
     moved: boolean;
   } | null>(null);
 
-  useEffect(() => {
-    const onResize = () => {
-      setViewport({ width: window.innerWidth, height: window.innerHeight });
-    };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-
-  const dockedLeft =
-    position.edge === 'left' ? EDGE_MARGIN : Math.max(EDGE_MARGIN, viewport.width - BUTTON_SIZE - EDGE_MARGIN);
-  const dockedTop = clampTop(position.topRatio * viewport.height - BUTTON_SIZE / 2, viewport.height);
+  const dockedLeft = getButtonLeftPx(position.edge, viewport.width);
+  const dockedTop = getButtonTopPx(position.topRatio, viewport.height);
 
   const currentLeft = dragCoords ? dragCoords.left : dockedLeft;
   const currentTop = dragCoords ? dragCoords.top : dockedTop;
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+  const handlePointerDown = (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
+    e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
-    dragStateRef.current = {
+    dragRef.current = {
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
@@ -67,8 +64,8 @@ export function FloatingButton({
     };
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
-    const drag = dragStateRef.current;
+  const handlePointerMove = (e: PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
 
     const dx = e.clientX - drag.startX;
@@ -78,18 +75,18 @@ export function FloatingButton({
     }
     if (!drag.moved) return;
 
-    const nextLeft = Math.min(
-      Math.max(EDGE_MARGIN, drag.origLeft + dx),
-      Math.max(EDGE_MARGIN, viewport.width - BUTTON_SIZE - EDGE_MARGIN)
-    );
-    const nextTop = clampTop(drag.origTop + dy, viewport.height);
-    setDragCoords({ left: nextLeft, top: nextTop });
+    const maxLeft = Math.max(BUTTON_MARGIN, viewport.width - BUTTON_SIZE - BUTTON_MARGIN);
+    const maxTop = Math.max(BUTTON_MARGIN, viewport.height - BUTTON_SIZE - BUTTON_MARGIN);
+    setDragCoords({
+      left: clamp(drag.origLeft + dx, BUTTON_MARGIN, maxLeft),
+      top: clamp(drag.origTop + dy, BUTTON_MARGIN, maxTop),
+    });
   };
 
-  const finishPointer = (e: React.PointerEvent<HTMLButtonElement>) => {
-    const drag = dragStateRef.current;
+  const finishPointer = (e: PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
-    dragStateRef.current = null;
+    dragRef.current = null;
 
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
@@ -103,19 +100,21 @@ export function FloatingButton({
 
     const finalLeft = dragCoords?.left ?? drag.origLeft;
     const finalTop = dragCoords?.top ?? drag.origTop;
-    const centerX = finalLeft + BUTTON_SIZE / 2;
-    const edge: DockEdge = centerX < viewport.width / 2 ? 'left' : 'right';
-    const topRatio = (finalTop + BUTTON_SIZE / 2) / Math.max(1, viewport.height);
-
+    const nextPos = snapButtonToEdge(
+      finalLeft + BUTTON_SIZE / 2,
+      finalTop + BUTTON_SIZE / 2,
+      viewport
+    );
     setDragCoords(null);
-    onPositionChange({ edge, topRatio });
+    onPositionChange(nextPos);
   };
 
   return (
     <button
       type="button"
-      aria-label={isOpen ? 'Close CodeAtlas overlay' : 'Open CodeAtlas overlay'}
+      aria-label={ariaLabel}
       aria-expanded={isOpen}
+      title={title}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={finishPointer}
@@ -125,16 +124,18 @@ export function FloatingButton({
         top: `${currentTop}px`,
         width: `${BUTTON_SIZE}px`,
         height: `${BUTTON_SIZE}px`,
+        backgroundColor: isOpen ? 'var(--ca-accent-fill)' : 'var(--ca-surface-solid)',
+        color: isOpen ? 'var(--ca-accent-fg)' : 'var(--ca-text)',
+        borderColor: isOpen ? 'var(--ca-accent)' : 'var(--ca-border)',
       }}
       className={[
-        'codeatlas-interactive fixed z-20 flex items-center justify-center rounded-full shadow-lg border select-none cursor-grab active:cursor-grabbing',
+        'codeatlas-interactive fixed z-30 flex items-center justify-center rounded-full shadow-lg border select-none cursor-grab active:cursor-grabbing',
         dragCoords ? '' : 'transition-[left,top] duration-150 ease-out',
-        isOpen
-          ? 'bg-blue-600 text-white border-blue-500 ring-2 ring-blue-400/50'
-          : 'bg-white text-slate-900 border-slate-300 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700 dark:hover:bg-slate-800',
       ].join(' ')}
     >
-      <span className="text-xs font-bold tracking-tight pointer-events-none">CA</span>
+      <span className="pointer-events-none flex items-center justify-center">
+        {children}
+      </span>
     </button>
   );
 }

@@ -49,6 +49,7 @@ function mountCodeAtlas() {
 
   const stopTheme = observeGitHubTheme((nextTheme) => {
     currentTheme = nextTheme;
+    host.classList.toggle('dark', nextTheme === 'dark');
     render();
   });
 

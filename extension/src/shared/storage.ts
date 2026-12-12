@@ -1,76 +1,65 @@
-export type DockEdge = 'left' | 'right';
+import {
+  DEFAULT_BUTTONS_STATE,
+  getDefaultWindowsState,
+  normalizePersistedState,
+  type ButtonsState,
+  type ViewportSize,
+  type WindowsState,
+} from './windowLayout';
 
-export interface ButtonPosition {
-  edge: DockEdge;
-  /** Vertical center ratio (0..1) clamped to viewport bounds on render. */
-  topRatio: number;
-}
+const V2_BUTTONS_KEY = 'codeatlas.v2.buttons';
+const V2_WINDOWS_KEY = 'codeatlas.v2.windows';
+const V1_POSITION_KEY = 'codeatlas.v1.buttonPosition';
+const V1_OPACITY_KEY = 'codeatlas.v1.panelOpacity';
 
-const POSITION_KEY = 'codeatlas.v1.buttonPosition';
-const OPACITY_KEY = 'codeatlas.v1.panelOpacity';
-
-export const DEFAULT_BUTTON_POSITION: ButtonPosition = {
-  edge: 'right',
-  topRatio: 0.72,
-};
-
-export const DEFAULT_PANEL_OPACITY = 0.85;
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
-export async function loadButtonPosition(): Promise<ButtonPosition> {
+export async function loadPersistedUiState(
+  viewport: ViewportSize
+): Promise<{ buttons: ButtonsState; windows: WindowsState }> {
   try {
-    const data = await chrome.storage.local.get(POSITION_KEY);
-    const saved = data[POSITION_KEY] as Partial<ButtonPosition> | undefined;
-    if (
-      saved &&
-      (saved.edge === 'left' || saved.edge === 'right') &&
-      typeof saved.topRatio === 'number' &&
-      Number.isFinite(saved.topRatio)
-    ) {
-      return { edge: saved.edge, topRatio: clamp(saved.topRatio, 0.05, 0.95) };
-    }
-  } catch {
-    // Fallback to defaults if storage is unavailable
-  }
-  return DEFAULT_BUTTON_POSITION;
-}
-
-export async function saveButtonPosition(position: ButtonPosition): Promise<void> {
-  try {
-    await chrome.storage.local.set({
-      [POSITION_KEY]: {
-        edge: position.edge,
-        topRatio: clamp(position.topRatio, 0.05, 0.95),
+    const raw = await chrome.storage.local.get([
+      V2_BUTTONS_KEY,
+      V2_WINDOWS_KEY,
+      V1_POSITION_KEY,
+      V1_OPACITY_KEY,
+    ]);
+    const normalized = normalizePersistedState(
+      {
+        v2Buttons: raw[V2_BUTTONS_KEY],
+        v2Windows: raw[V2_WINDOWS_KEY],
+        v1ButtonPosition: raw[V1_POSITION_KEY],
+        v1PanelOpacity: raw[V1_OPACITY_KEY],
       },
-    });
-  } catch {
-    // Ignore storage write errors in skeleton
-  }
-}
+      viewport
+    );
 
-export async function loadPanelOpacity(): Promise<number> {
-  try {
-    const data = await chrome.storage.local.get(OPACITY_KEY);
-    const saved = data[OPACITY_KEY];
-    if (typeof saved === 'number' && Number.isFinite(saved)) {
-      return clamp(saved, 0.35, 1);
+    if (normalized.migratedFromV1) {
+      await chrome.storage.local.set({
+        [V2_BUTTONS_KEY]: normalized.buttons,
+        [V2_WINDOWS_KEY]: normalized.windows,
+      });
     }
+
+    return { buttons: normalized.buttons, windows: normalized.windows };
   } catch {
-    // Fallback to default
+    return {
+      buttons: DEFAULT_BUTTONS_STATE,
+      windows: getDefaultWindowsState(viewport),
+    };
   }
-  return DEFAULT_PANEL_OPACITY;
 }
 
-export async function savePanelOpacity(opacity: number): Promise<void> {
+export async function saveButtonsState(buttons: ButtonsState): Promise<void> {
   try {
-    await chrome.storage.local.set({
-      [OPACITY_KEY]: clamp(opacity, 0.35, 1),
-    });
+    await chrome.storage.local.set({ [V2_BUTTONS_KEY]: buttons });
   } catch {
     // Ignore storage write errors
   }
 }
 
+export async function saveWindowsState(windows: WindowsState): Promise<void> {
+  try {
+    await chrome.storage.local.set({ [V2_WINDOWS_KEY]: windows });
+  } catch {
+    // Ignore storage write errors
+  }
+}

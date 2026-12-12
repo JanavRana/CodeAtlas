@@ -1,2 +1,58 @@
 # CodeAtlas
-....
+
+Chrome (Manifest V3) extension that overlays a repository explorer on GitHub repository pages.
+
+## Project structure
+
+- `docs/` — Planning and design documents ([CodeAtlas Extension Roadmap & Design (Mode A).md](docs/CodeAtlas%20Extension%20Roadmap%20&%20Design%20(Mode%20A).md))
+- `spikes/` — Phase 0 MCP integration spikes, live fixtures, and [FINDINGS.md](spikes/FINDINGS.md)
+- `extension/` — Phase 1 / 1b Manifest V3 extension skeleton (Vite + React + TypeScript + Tailwind CSS v3)
+
+## Build & test the extension
+
+```bash
+cd extension
+npm install
+npm test
+npm run build
+```
+
+- `npm test` runs the Vitest unit tests (`repoParser.test.ts`, `navigation.test.ts`, and `windowLayout.test.ts`).
+- `npm run build` typechecks with `tsc --noEmit` and builds the production Manifest V3 bundle into `extension/dist/`:
+  - `extension/dist/manifest.json`
+  - `extension/dist/content.js`
+  - `extension/dist/sw.js`
+- `npm run build:dev` builds with `import.meta.env.DEV === true`, enabling the `Worker: pong` status subtitle and the placeholder state switcher (`empty`, `loading`, `not-available`, `error`) inside each window. Production `npm run build` omits both.
+
+## Load unpacked in Chrome
+
+1. Run `npm run build` inside `extension/`.
+2. Open `chrome://extensions` in Chrome.
+3. Enable **Developer mode** (top-right).
+4. Click **Load unpacked** and select `extension/dist`.
+5. Navigate to a public GitHub repository (for example, `https://github.com/facebook/react`) to see the two stacked floating buttons on the right edge (`CA` for Overview & Ask, and the diagram icon for Architecture Diagram). Non-repository pages (such as `/`, `/settings/profile`, `/marketplace`, `/search`, `/orgs/...`) do not activate the extension.
+
+## Phase 1b window & theme behavior
+
+- **Neutral GitHub theme:** Uses CSS variables on the Shadow DOM host (`--ca-surface-rgb`, `--ca-border`, `--ca-text`, `--ca-muted`, `--ca-accent`) matching GitHub's light and dark color modes without blue-tinted surfaces. All Tailwind `rem` values are compiled to fixed `px` via PostCSS so sizing never depends on GitHub's `<html>` font size.
+- **Two independent floating buttons & windows:**
+  - **Main window** (`CA` button): contains **Overview** and **Ask** tabs; defaults to `420 × 560`.
+  - **Architecture Diagram window** (diagram icon button): defaults to `60% × 70%` of the viewport.
+  - Both windows can be open simultaneously; clicking or opening a window brings it to the front.
+- **Drag, resize, reset & persistence:**
+  - Drag each floating button to snap it to the nearest left or right screen edge.
+  - Drag a window's title bar to move it, drag the bottom-right corner or right/bottom edges to resize it (minimum `320 × 280`, clamped within the viewport including on browser resize), and **double-click the title bar** to reset its size to default.
+  - Each window has its own backdrop-blurred surface opacity slider (`60%`–`100%`, default `92%`) that keeps foreground text crisp over busy GitHub pages.
+  - Button positions and per-window position, size, opacity, and open/closed state persist across reloads in `chrome.storage.local` (`codeatlas.v2.buttons` and `codeatlas.v2.windows`, automatically migrating Phase 1 `v1` keys).
+- **Keyboard isolation:** Pressing `Escape` closes only the focused or topmost open window (and only stops propagation while a window is open). Typing inside panel inputs stops key events from bubbling out of the Shadow DOM to GitHub's single-letter shortcuts, and dragging/resizing uses pointer capture with `user-select: none` so page text is not selected.
+
+## GitHub SPA navigation notes
+
+GitHub transitions between pages without full document reloads. `src/content/navigation.ts` listens for:
+
+1. `turbo:load` on `document` (GitHub's Turbo navigation event, which crosses the content-script isolated-world boundary)
+2. `popstate` on `window` (browser back/forward)
+3. `window.navigation` `navigatesuccess` (Navigation API, when available)
+4. A `MutationObserver` fallback on `document.documentElement` comparing `window.location.href` (catches client-side React route transitions such as tab switches that do not emit `turbo:load`)
+
+**Tested events:** In automated Vitest verification (`src/content/navigation.test.ts`), simulated `turbo:load`, `popstate`, `navigatesuccess`, and `MutationObserver` URL-change callbacks all fired and deduplicated properly. Live `github.com` network pages were not called during Phase 1 / 1b per phase rules, so live event firing is verified when loaded unpacked in Chrome.

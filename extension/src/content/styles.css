@@ -11,10 +11,39 @@
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
   font-size: 16px;
   line-height: 1.5;
-  color: #1f2328;
+
+  --ca-surface-rgb: 255, 255, 255;
+  --ca-surface-solid: #ffffff;
+  --ca-surface-subtle: rgba(246, 248, 250, 0.88);
+  --ca-border: #d0d7de;
+  --ca-text: #1f2328;
+  --ca-muted: #59636e;
+  --ca-accent: #0969da;
+  --ca-accent-fill: #0969da;
+  --ca-accent-fg: #ffffff;
+  --ca-hover: #f3f4f6;
+  --ca-danger: #cf222e;
+
+  color: var(--ca-text);
+}
+
+:host(.dark),
+.dark {
+  --ca-surface-rgb: 22, 27, 34;
+  --ca-surface-solid: #161b22;
+  --ca-surface-subtle: rgba(13, 17, 23, 0.72);
+  --ca-border: #30363d;
+  --ca-text: #e6edf3;
+  --ca-muted: #9198a1;
+  --ca-accent: #4493f8;
+  --ca-accent-fill: #1f6feb;
+  --ca-accent-fg: #ffffff;
+  --ca-hover: #21262d;
+  --ca-danger: #f85149;
+
+  color: var(--ca-text);
 }
 
 .codeatlas-interactive {
   pointer-events: auto;
 }
-
