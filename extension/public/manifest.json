@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "CodeAtlas",
+  "version": "0.1.0",
+  "description": "Floating GitHub repository explorer overlay (Phase 1 skeleton).",
+  "permissions": [
+    "storage"
+  ],
+  "background": {
+    "service_worker": "sw.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://github.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
+
