@@ -72,7 +72,9 @@ async function handleWorkerRequest(message: WorkerRequest): Promise<WorkerRespon
     }
 
     case 'GET_DIAGRAM': {
-      const result = await diagramProvider.getDiagram(message.repo);
+      const result = await diagramProvider.getDiagram(message.repo, {
+        forceRefresh: message.forceRefresh,
+      });
       return { ok: true, result };
     }
 

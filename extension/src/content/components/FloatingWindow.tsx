@@ -22,6 +22,7 @@ interface FloatingWindowProps {
   subtitle?: string;
   windowRef: RefObject<HTMLElement>;
   headerTabs?: ReactNode;
+  contentClassName?: string;
   children: ReactNode;
   onFocus: () => void;
   onClose: () => void;
@@ -41,6 +42,7 @@ export function FloatingWindow({
   subtitle,
   windowRef,
   headerTabs,
+  contentClassName = 'flex-1 overflow-y-auto p-4',
   children,
   onFocus,
   onClose,
@@ -221,7 +223,7 @@ export function FloatingWindow({
 
       {headerTabs}
 
-      <main className="flex-1 overflow-y-auto p-4">{children}</main>
+      <main className={contentClassName}>{children}</main>
 
       <footer
         style={{

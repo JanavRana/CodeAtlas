@@ -24,6 +24,7 @@ export type WorkerRequest =
   | {
       type: 'GET_DIAGRAM';
       repo: RepoRef;
+      forceRefresh?: boolean;
     }
   | {
       type: 'ASK_QUESTION';
@@ -70,7 +71,7 @@ export async function sendWorkerMessage(
   request: { type: 'GET_WIKI_PAGE'; repo: RepoRef; pageIndex: number }
 ): Promise<ProviderWorkerResponse<WikiPageSlice>>;
 export async function sendWorkerMessage(
-  request: { type: 'GET_DIAGRAM'; repo: RepoRef }
+  request: { type: 'GET_DIAGRAM'; repo: RepoRef; forceRefresh?: boolean }
 ): Promise<ProviderWorkerResponse<DiagramResult>>;
 export async function sendWorkerMessage(
   request: { type: 'ASK_QUESTION'; repo: RepoRef; question: string }

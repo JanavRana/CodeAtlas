@@ -249,5 +249,87 @@ describe('DeepWikiMcpProvider and GitDiagramMcpProvider', () => {
       expect(ready.data.mermaid).toBe('flowchart TD\nA-->B');
     }
   });
+
+  it('forceRefresh bypasses only the negative (not_available) cache and keeps fresh ready cache hits', async () => {
+    let diagramCalls = 0;
+    let isGeneratedNow = false;
+
+    const fetchMock: typeof fetch = vi.fn(async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as {
+        id?: number;
+        method: string;
+      };
+      if (body.method === 'initialize') return makeRpcResponse(body.id, {});
+      if (body.method === 'notifications/initialized') return new Response('', { status: 202 });
+      if (body.method === 'tools/list') {
+        return makeRpcResponse(body.id, {
+          tools: [
+            {
+              name: 'get_repository_diagram',
+              inputSchema: {
+                properties: { repository: { type: 'string' } },
+                required: ['repository'],
+              },
+            },
+          ],
+        });
+      }
+      diagramCalls += 1;
+      if (!isGeneratedNow) {
+        return makeRpcResponse(body.id, {
+          _meta: {
+            'com.gitdiagram/diagram': {
+              status: 'missing',
+              diagramUrl: 'https://gitdiagram.com/sindresorhus/is-odd',
+            },
+          },
+          content: [{ type: 'text', text: 'No diagram yet.' }],
+        });
+      }
+      return makeRpcResponse(body.id, {
+        _meta: {
+          'com.gitdiagram/diagram': {
+            status: 'found',
+            repository: 'sindresorhus/is-odd',
+            diagramUrl: 'https://gitdiagram.com/sindresorhus/is-odd',
+            githubUrl: 'https://github.com/sindresorhus/is-odd',
+            stars: 200,
+            mermaid: 'flowchart TD\nA-->B',
+          },
+        },
+        content: [{ type: 'text', text: '## Explanation\nisOdd.' }],
+      });
+    });
+
+    const provider = new GitDiagramMcpProvider({
+      client: new McpClient({ endpoint: 'https://gitdiagram.com/mcp', fetchImpl: fetchMock }),
+      cache: new StorageCache({ storage, now: () => nowMs }),
+      now: () => nowMs,
+    });
+
+    const repo = { owner: 'sindresorhus', repo: 'is-odd' };
+
+    // 1. Initial call returns not_available and caches it for 60s
+    const first = await provider.getDiagram(repo);
+    expect(first.status).toBe('not_available');
+    expect(diagramCalls).toBe(1);
+
+    // 2. Normal call 10s later hits negative cache (no remote call)
+    nowMs += 10_000;
+    isGeneratedNow = true;
+    const cachedMissing = await provider.getDiagram(repo);
+    expect(cachedMissing.status).toBe('not_available');
+    expect(diagramCalls).toBe(1);
+
+    // 3. forceRefresh bypasses negative cache -> gets newly generated diagram
+    const refreshed = await provider.getDiagram(repo, { forceRefresh: true });
+    expect(refreshed.status).toBe('ready');
+    expect(diagramCalls).toBe(2);
+
+    // 4. forceRefresh does NOT bypass a fresh positive (ready) cache entry
+    const stillCached = await provider.getDiagram(repo, { forceRefresh: true });
+    expect(stillCached.status).toBe('ready');
+    expect(diagramCalls).toBe(2);
+  });
 });
 

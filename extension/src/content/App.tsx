@@ -20,6 +20,7 @@ import {
   type WindowRect,
   type WindowsState,
 } from '../shared/windowLayout';
+import { DiagramView } from './components/DiagramView';
 import { FloatingButton } from './components/FloatingButton';
 import { FloatingWindow } from './components/FloatingWindow';
 import {
@@ -83,7 +84,6 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
   const [zOrder, setZOrder] = useState<WindowId[]>(['diagram', 'main']);
   const [mainTab, setMainTab] = useState<MainTab>('overview');
   const [mainDevState, setMainDevState] = useState<PlaceholderState>('empty');
-  const [diagramDevState, setDiagramDevState] = useState<PlaceholderState>('empty');
   const [workerStatus, setWorkerStatus] = useState<string>('checking...');
 
   const mainWindowRef = useRef<HTMLElement>(null);
@@ -394,19 +394,14 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
           opacity={windows.diagram.opacity}
           zIndex={zIndexFor('diagram')}
           windowRef={diagramWindowRef}
+          contentClassName="flex-1 min-h-0 flex flex-col overflow-hidden"
           onFocus={() => focusWindow('diagram')}
           onClose={() => closeWindow('diagram')}
           onRectCommit={(r) => commitWindowRect('diagram', r)}
           onResetSize={() => resetWindowSize('diagram')}
           onOpacityChange={(val) => changeWindowOpacity('diagram', val)}
-          headerTabs={renderDevStateBar(diagramDevState, setDiagramDevState)}
         >
-          <TabPlaceholder
-            key={repoLabel}
-            tab="diagram"
-            repo={repo}
-            state={import.meta.env.DEV ? diagramDevState : 'empty'}
-          />
+          <DiagramView repo={repo} theme={theme} />
         </FloatingWindow>
       )}
 

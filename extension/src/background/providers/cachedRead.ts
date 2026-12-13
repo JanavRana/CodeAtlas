@@ -40,6 +40,7 @@ export async function executeCachedRead<T>(params: {
   breaker: CircuitBreaker;
   cache: CacheAdapter<T>;
   retryOptions?: RetryOptions;
+  forceRefresh?: boolean;
   fetchRemote: () => Promise<ProviderResult<T>>;
 }): Promise<ProviderResult<T>> {
   const invalid = validateRepoRef(params.repo);
@@ -57,12 +58,15 @@ export async function executeCachedRead<T>(params: {
           fetchedAt: cached.entry.fetchedAt,
         };
       }
-      return {
-        status: 'not_available',
-        reason: cached.entry.reason,
-        actionUrl: cached.entry.actionUrl,
-        fetchedAt: cached.entry.fetchedAt,
-      };
+      // forceRefresh bypasses only negative (not_available) cache entries.
+      if (!params.forceRefresh) {
+        return {
+          status: 'not_available',
+          reason: cached.entry.reason,
+          actionUrl: cached.entry.actionUrl,
+          fetchedAt: cached.entry.fetchedAt,
+        };
+      }
     }
 
     const staleFallback = cached.state === 'stale' ? cached.entry : null;

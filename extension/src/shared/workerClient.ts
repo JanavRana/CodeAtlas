@@ -32,8 +32,17 @@ export const workerClient = {
     return unwrap(await sendWorkerMessage({ type: 'GET_WIKI_PAGE', repo, pageIndex }));
   },
 
-  async getDiagram(repo: RepoRef): Promise<ProviderResult<DiagramResult>> {
-    return unwrap(await sendWorkerMessage({ type: 'GET_DIAGRAM', repo }));
+  async getDiagram(
+    repo: RepoRef,
+    options?: { forceRefresh?: boolean }
+  ): Promise<ProviderResult<DiagramResult>> {
+    return unwrap(
+      await sendWorkerMessage({
+        type: 'GET_DIAGRAM',
+        repo,
+        ...(options?.forceRefresh ? { forceRefresh: true } : {}),
+      })
+    );
   },
 
   async askQuestion(repo: RepoRef, question: string): Promise<ProviderResult<WikiAnswer>> {

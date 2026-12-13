@@ -14,6 +14,9 @@ export interface WikiProvider {
 }
 
 export interface DiagramProvider {
-  getDiagram(repo: RepoRef): Promise<ProviderResult<DiagramResult>>;
+  getDiagram(
+    repo: RepoRef,
+    options?: { forceRefresh?: boolean }
+  ): Promise<ProviderResult<DiagramResult>>;
 }
 

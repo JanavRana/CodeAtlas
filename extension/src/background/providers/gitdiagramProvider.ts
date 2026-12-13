@@ -43,7 +43,10 @@ export class GitDiagramMcpProvider implements DiagramProvider {
     this.now = options.now ?? (() => Date.now());
   }
 
-  async getDiagram(repo: RepoRef): Promise<ProviderResult<DiagramResult>> {
+  async getDiagram(
+    repo: RepoRef,
+    options?: { forceRefresh?: boolean }
+  ): Promise<ProviderResult<DiagramResult>> {
     const repoKey = `${repo.owner}/${repo.repo}`;
     return executeCachedRead({
       repo,
@@ -51,6 +54,7 @@ export class GitDiagramMcpProvider implements DiagramProvider {
       singleFlight: this.singleFlight,
       breaker: this.breaker,
       retryOptions: this.retryOptions,
+      forceRefresh: options?.forceRefresh,
       cache: {
         get: () => this.cache.get('gitdiagram', 'diagram', repo),
         setReady: (data) => this.cache.setReady('gitdiagram', 'diagram', repo, data),

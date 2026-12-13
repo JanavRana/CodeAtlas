@@ -24,5 +24,17 @@
       ],
       "run_at": "document_idle"
     }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "diagram-frame.html",
+        "diagram-frame.js",
+        "chunks/*"
+      ],
+      "matches": [
+        "https://github.com/*"
+      ]
+    }
   ]
 }

@@ -69,6 +69,29 @@ async function runBuild() {
     },
   });
 
+  // 3. Lazy Mermaid extension iframe page + code-split chunks.
+  await build({
+    root: rootDir,
+    mode,
+    configFile: false,
+    define: sharedDefine,
+    build: {
+      outDir: distDir,
+      emptyOutDir: false,
+      sourcemap: isDevMode,
+      minify: !isDevMode,
+      rollupOptions: {
+        input: {
+          'diagram-frame': resolve(rootDir, 'diagram-frame.html'),
+        },
+        output: {
+          entryFileNames: '[name].js',
+          chunkFileNames: 'chunks/[name]-[hash].js',
+        },
+      },
+    },
+  });
+
   await copyFile(resolve(rootDir, 'public/manifest.json'), resolve(distDir, 'manifest.json'));
 }
 
@@ -76,4 +99,3 @@ runBuild().catch((err) => {
   console.error(err);
   process.exitCode = 1;
 });
-
