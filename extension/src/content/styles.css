@@ -23,6 +23,8 @@
   --ca-accent-fg: #ffffff;
   --ca-hover: #f3f4f6;
   --ca-danger: #cf222e;
+  --ca-canvas-bg: #f6f8fa;
+  --ca-canvas-dot: rgba(31, 35, 40, 0.10);
 
   color: var(--ca-text);
 }
@@ -40,10 +42,82 @@
   --ca-accent-fg: #ffffff;
   --ca-hover: #21262d;
   --ca-danger: #f85149;
+  --ca-canvas-bg: rgba(13, 17, 23, 0.65);
+  --ca-canvas-dot: rgba(230, 237, 243, 0.09);
 
   color: var(--ca-text);
 }
 
 .codeatlas-interactive {
   pointer-events: auto;
+}
+
+.ca-diagram-viewport {
+  background-color: var(--ca-canvas-bg);
+  background-image: radial-gradient(var(--ca-canvas-dot) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.ca-diagram-canvas .node {
+  cursor: pointer;
+  transition: opacity 140ms ease;
+}
+
+.ca-diagram-canvas .node:focus {
+  outline: none;
+}
+
+.ca-diagram-canvas .node:focus-visible rect,
+.ca-diagram-canvas .node:focus-visible circle,
+.ca-diagram-canvas .node:focus-visible polygon {
+  stroke: var(--ca-accent) !important;
+  stroke-width: 2.5px !important;
+}
+
+.ca-diagram-canvas .cluster,
+.ca-diagram-canvas .edgePaths path[data-et="edge"],
+.ca-diagram-canvas .edgeLabels .edgeLabel {
+  transition: opacity 140ms ease, stroke 140ms ease, stroke-width 140ms ease;
+}
+
+.ca-diagram-canvas.ca-diagram-has-active .node {
+  opacity: 0.26;
+}
+
+.ca-diagram-canvas.ca-diagram-has-active .node.ca-is-highlighted {
+  opacity: 1;
+}
+
+.ca-diagram-canvas.ca-diagram-has-active .node.ca-is-pinned rect,
+.ca-diagram-canvas.ca-diagram-has-active .node.ca-is-pinned circle,
+.ca-diagram-canvas.ca-diagram-has-active .node.ca-is-pinned polygon {
+  stroke: var(--ca-accent) !important;
+  stroke-width: 2.5px !important;
+}
+
+.ca-diagram-canvas.ca-diagram-has-active .cluster {
+  opacity: 0.48;
+}
+
+.ca-diagram-canvas.ca-diagram-has-active .cluster.ca-is-highlighted {
+  opacity: 1;
+}
+
+.ca-diagram-canvas.ca-diagram-has-active .edgePaths path[data-et="edge"] {
+  opacity: 0.16;
+}
+
+.ca-diagram-canvas.ca-diagram-has-active .edgePaths path[data-et="edge"].ca-is-highlighted {
+  opacity: 1;
+  stroke: var(--ca-accent) !important;
+  stroke-width: 2.4px !important;
+}
+
+.ca-diagram-canvas.ca-diagram-has-active .edgeLabels .edgeLabel {
+  opacity: 0.14;
+}
+
+.ca-diagram-canvas.ca-diagram-has-active .edgeLabels .edgeLabel.ca-is-highlighted {
+  opacity: 1;
+  font-weight: 600;
 }

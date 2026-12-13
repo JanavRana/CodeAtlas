@@ -44,7 +44,17 @@ npm run build
   - Drag a window's title bar to move it, drag the bottom-right corner or right/bottom edges to resize it (minimum `320 × 280`, clamped within the viewport including on browser resize), and **double-click the title bar** to reset its size to default.
   - Each window has its own backdrop-blurred surface opacity slider (`60%`–`100%`, default `92%`) that keeps foreground text crisp over busy GitHub pages.
   - Button positions and per-window position, size, opacity, and open/closed state persist across reloads in `chrome.storage.local` (`codeatlas.v2.buttons` and `codeatlas.v2.windows`, automatically migrating Phase 1 `v1` keys).
-- **Keyboard isolation:** Pressing `Escape` closes only the focused or topmost open window (and only stops propagation while a window is open). Typing inside panel inputs stops key events from bubbling out of the Shadow DOM to GitHub's single-letter shortcuts, and dragging/resizing uses pointer capture with `user-select: none` so page text is not selected.
+- **Keyboard isolation:** Pressing `Escape` first dismisses any open title-bar settings popover, diagram explanation card, or pinned diagram node, and otherwise closes only the focused or topmost open window (stopping propagation only while a window is open). Typing inside panel inputs stops key events from bubbling out of the Shadow DOM to GitHub's single-letter shortcuts, and dragging/resizing uses pointer capture with `user-select: none` so page text is not selected.
+
+## Phase 3b diagram viewer & interaction
+
+- **Full-height diagram canvas:** The Architecture Diagram window hides its floating launch button while open, places the star count badge and settings/opacity popover in a slim title bar, and gives the diagram canvas the full remaining height.
+- **Floating overlay controls:**
+  - **Bottom-right pill:** Zoom out (`−`), current zoom %, zoom in (`+`), `Fit`, and `Reset` (`100%`).
+  - **Top-right icon pill:** Toggle **Show all edge labels** (off by default for compact layouts), toggle **Architecture Explanation** card, **Copy Mermaid**, **Download SVG** (self-contained themed `.svg`), **Open on gitdiagram.com**, and **Maximize / Restore**.
+- **Hover & pin path tracing:**
+  - **Hovering** a node highlights it alongside its direct incoming/outgoing edges and immediate neighbor nodes, dims unrelated elements, and displays floating labels on the highlighted edges.
+  - **Clicking** a node (or pressing `Tab` then `Enter`) pins the full upstream/downstream BFS path and opens a compact node card with its title, repository path, and **Open on GitHub** link. Clicking empty canvas or pressing `Escape` clears the pin.
 
 ## GitHub SPA navigation notes
 

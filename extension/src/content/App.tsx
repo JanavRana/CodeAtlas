@@ -8,6 +8,9 @@ import {
 } from '../shared/storage';
 import {
   DEFAULT_BUTTONS_STATE,
+  MIN_WINDOW_HEIGHT,
+  MIN_WINDOW_WIDTH,
+  VIEWPORT_MARGIN,
   bringWindowToFront,
   clampOpacity,
   clampWindowRect,
@@ -85,9 +88,14 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
   const [mainTab, setMainTab] = useState<MainTab>('overview');
   const [mainDevState, setMainDevState] = useState<PlaceholderState>('empty');
   const [workerStatus, setWorkerStatus] = useState<string>('checking...');
+  const [diagramMaximized, setDiagramMaximized] = useState<boolean>(false);
+  const [diagramStars, setDiagramStars] = useState<number | null>(null);
 
   const mainWindowRef = useRef<HTMLElement>(null);
   const diagramWindowRef = useRef<HTMLElement>(null);
+  const mainEscapeRef = useRef<(() => boolean) | null>(null);
+  const diagramEscapeRef = useRef<(() => boolean) | null>(null);
+  const diagramInnerEscapeRef = useRef<(() => boolean) | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -128,11 +136,12 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
 
   useEffect(() => {
     setMainTab('overview');
+    setDiagramStars(null);
   }, [repo?.owner, repo?.repo]);
 
   const anyWindowOpen = windows.main.isOpen || windows.diagram.isOpen;
 
-  // Escape closes only the focused or topmost open window, and only when one is open.
+  // Escape dismisses inner popovers / pins before closing the focused or topmost open window.
   useEffect(() => {
     if (!repo || !anyWindowOpen) return;
 
@@ -162,6 +171,12 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
       }
 
       if (!targetToClose) return;
+      if (targetToClose === 'main' && mainEscapeRef.current?.()) return;
+      if (targetToClose === 'diagram') {
+        if (diagramEscapeRef.current?.()) return;
+        if (diagramInnerEscapeRef.current?.()) return;
+      }
+
       setWindows((prev) => {
         const next: WindowsState = {
           ...prev,
@@ -339,6 +354,7 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
           zIndex={zIndexFor('main')}
           subtitle={import.meta.env.DEV ? `Worker: ${workerStatus}` : undefined}
           windowRef={mainWindowRef}
+          escapeDismissRef={mainEscapeRef}
           onFocus={() => focusWindow('main')}
           onClose={() => closeWindow('main')}
           onRectCommit={(r) => commitWindowRect('main', r)}
@@ -389,47 +405,87 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
           id="diagram"
           title="Architecture Diagram"
           repoLabel={repoLabel}
-          rect={windows.diagram.rect}
+          titleBadge={
+            diagramStars !== null ? (
+              <span
+                className="text-[11px] px-1.5 py-0.5 rounded border whitespace-nowrap"
+                style={{
+                  borderColor: 'var(--ca-border)',
+                  backgroundColor: 'var(--ca-surface-subtle)',
+                  color: 'var(--ca-muted)',
+                }}
+                title="GitHub stars recorded by GitDiagram"
+              >
+                ★ {diagramStars.toLocaleString()}
+              </span>
+            ) : undefined
+          }
+          rect={
+            diagramMaximized
+              ? {
+                  x: VIEWPORT_MARGIN,
+                  y: VIEWPORT_MARGIN,
+                  width: Math.max(MIN_WINDOW_WIDTH, viewport.width - VIEWPORT_MARGIN * 2),
+                  height: Math.max(MIN_WINDOW_HEIGHT, viewport.height - VIEWPORT_MARGIN * 2),
+                }
+              : windows.diagram.rect
+          }
           viewport={viewport}
           opacity={windows.diagram.opacity}
           zIndex={zIndexFor('diagram')}
           windowRef={diagramWindowRef}
+          escapeDismissRef={diagramEscapeRef}
           contentClassName="flex-1 min-h-0 flex flex-col overflow-hidden"
           onFocus={() => focusWindow('diagram')}
           onClose={() => closeWindow('diagram')}
-          onRectCommit={(r) => commitWindowRect('diagram', r)}
-          onResetSize={() => resetWindowSize('diagram')}
+          onRectCommit={(r) => {
+            setDiagramMaximized(false);
+            commitWindowRect('diagram', r);
+          }}
+          onResetSize={() => {
+            setDiagramMaximized(false);
+            resetWindowSize('diagram');
+          }}
           onOpacityChange={(val) => changeWindowOpacity('diagram', val)}
         >
-          <DiagramView repo={repo} theme={theme} />
+          <DiagramView
+            repo={repo}
+            theme={theme}
+            isMaximized={diagramMaximized}
+            onToggleMaximize={() => setDiagramMaximized((m) => !m)}
+            onStarsChange={setDiagramStars}
+            escapeDismissRef={diagramInnerEscapeRef}
+          />
         </FloatingWindow>
       )}
 
-      <FloatingButton
-        position={buttons.main}
-        viewport={viewport}
-        isOpen={windows.main.isOpen}
-        ariaLabel={windows.main.isOpen ? 'Close CodeAtlas window' : 'Open CodeAtlas window'}
-        title="CodeAtlas (Overview & Ask)"
-        onToggle={() => toggleWindow('main')}
-        onPositionChange={(nextPos) => updateButton('main', nextPos)}
-      >
-        <span className="text-xs font-bold tracking-tight">CA</span>
-      </FloatingButton>
+      {!windows.main.isOpen && (
+        <FloatingButton
+          position={buttons.main}
+          viewport={viewport}
+          isOpen={windows.main.isOpen}
+          ariaLabel="Open CodeAtlas window"
+          title="CodeAtlas (Overview & Ask)"
+          onToggle={() => toggleWindow('main')}
+          onPositionChange={(nextPos) => updateButton('main', nextPos)}
+        >
+          <span className="text-xs font-bold tracking-tight">CA</span>
+        </FloatingButton>
+      )}
 
-      <FloatingButton
-        position={buttons.diagram}
-        viewport={viewport}
-        isOpen={windows.diagram.isOpen}
-        ariaLabel={
-          windows.diagram.isOpen ? 'Close Architecture Diagram window' : 'Open Architecture Diagram window'
-        }
-        title="CodeAtlas Diagram"
-        onToggle={() => toggleWindow('diagram')}
-        onPositionChange={(nextPos) => updateButton('diagram', nextPos)}
-      >
-        <DiagramIcon />
-      </FloatingButton>
+      {!windows.diagram.isOpen && (
+        <FloatingButton
+          position={buttons.diagram}
+          viewport={viewport}
+          isOpen={windows.diagram.isOpen}
+          ariaLabel="Open Architecture Diagram window"
+          title="CodeAtlas Diagram"
+          onToggle={() => toggleWindow('diagram')}
+          onPositionChange={(nextPos) => updateButton('diagram', nextPos)}
+        >
+          <DiagramIcon />
+        </FloatingButton>
+      )}
     </div>
   );
 }

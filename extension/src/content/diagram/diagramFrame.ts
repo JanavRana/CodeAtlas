@@ -1,10 +1,11 @@
 import mermaid from 'mermaid';
+import { getMermaidRenderConfig, type DiagramThemeMode } from './mermaidTransform';
 
 interface RenderRequest {
   type: 'RENDER_MERMAID';
   requestId: number;
   source: string;
-  theme: 'default' | 'dark';
+  theme: DiagramThemeMode;
 }
 
 function serializeToWellFormedSvg(rawSvg: string): string {
@@ -23,10 +24,11 @@ window.addEventListener('message', async (event: MessageEvent<RenderRequest>) =>
   if (event.origin !== 'https://github.com') return;
 
   try {
+    const mode: DiagramThemeMode = data.theme === 'dark' ? 'dark' : 'default';
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'strict',
-      theme: data.theme === 'dark' ? 'dark' : 'default',
+      ...getMermaidRenderConfig(mode),
     });
     const { svg } = await mermaid.render(`ca-frame-${data.requestId}`, data.source);
     const wellFormedSvg = serializeToWellFormedSvg(svg);

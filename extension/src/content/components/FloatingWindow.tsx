@@ -1,8 +1,7 @@
-import type { PointerEvent, ReactNode, RefObject } from 'react';
-import { useRef, useState } from 'react';
+import type { MutableRefObject, PointerEvent, ReactNode, RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   MAX_WINDOW_OPACITY,
-  MIN_WINDOW_OPACITY,
   clampWindowRect,
   type ViewportSize,
   type WindowId,
@@ -11,16 +10,20 @@ import {
 
 type ResizeDirection = 'e' | 's' | 'se';
 
+const SLIDER_MIN_OPACITY = 0.6;
+
 interface FloatingWindowProps {
   id: WindowId;
   title: string;
   repoLabel: string;
+  titleBadge?: ReactNode;
   rect: WindowRect;
   viewport: ViewportSize;
   opacity: number;
   zIndex: number;
   subtitle?: string;
   windowRef: RefObject<HTMLElement>;
+  escapeDismissRef?: MutableRefObject<(() => boolean) | null>;
   headerTabs?: ReactNode;
   contentClassName?: string;
   children: ReactNode;
@@ -35,12 +38,14 @@ export function FloatingWindow({
   id,
   title,
   repoLabel,
+  titleBadge,
   rect,
   viewport,
   opacity,
   zIndex,
   subtitle,
   windowRef,
+  escapeDismissRef,
   headerTabs,
   contentClassName = 'flex-1 overflow-y-auto p-4',
   children,
@@ -51,6 +56,10 @@ export function FloatingWindow({
   onOpacityChange,
 }: FloatingWindowProps) {
   const [liveRect, setLiveRect] = useState<WindowRect | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
+  const settingsBtnRef = useRef<HTMLButtonElement | null>(null);
+  const settingsPopoverRef = useRef<HTMLDivElement | null>(null);
+
   const dragRef = useRef<{
     pointerId: number;
     startX: number;
@@ -64,6 +73,31 @@ export function FloatingWindow({
     startY: number;
     origRect: WindowRect;
   } | null>(null);
+
+  // Close settings popover on outside pointerdown using composedPath() for Shadow DOM accuracy
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onPointerDown = (e: Event) => {
+      const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+      const inPopover = settingsPopoverRef.current && path.includes(settingsPopoverRef.current);
+      const inBtn = settingsBtnRef.current && path.includes(settingsBtnRef.current);
+      if (!inPopover && !inBtn) {
+        setSettingsOpen(false);
+      }
+    };
+    window.addEventListener('pointerdown', onPointerDown, true);
+    return () => window.removeEventListener('pointerdown', onPointerDown, true);
+  }, [settingsOpen]);
+
+  if (escapeDismissRef) {
+    escapeDismissRef.current = () => {
+      if (settingsOpen) {
+        setSettingsOpen(false);
+        return true;
+      }
+      return false;
+    };
+  }
 
   const displayedRect = clampWindowRect(liveRect ?? rect, viewport);
 
@@ -187,11 +221,11 @@ export function FloatingWindow({
         onDoubleClick={onResetSize}
         title="Drag to move • Double-click to reset size"
         style={{ borderColor: 'var(--ca-border)' }}
-        className="flex items-center justify-between gap-2 px-4 py-2.5 border-b select-none cursor-move"
+        className="relative flex items-center justify-between gap-2 px-3 py-2 border-b select-none cursor-move shrink-0"
       >
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold tracking-tight">{title}</span>
+            <span className="text-sm font-semibold tracking-tight whitespace-nowrap">{title}</span>
             <span
               style={{
                 backgroundColor: 'var(--ca-surface-subtle)',
@@ -202,6 +236,7 @@ export function FloatingWindow({
             >
               {repoLabel}
             </span>
+            {titleBadge}
           </div>
           {subtitle && (
             <p className="text-[11px] truncate mt-0.5" style={{ color: 'var(--ca-muted)' }}>
@@ -210,43 +245,85 @@ export function FloatingWindow({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={`Close ${title}`}
-          style={{ color: 'var(--ca-muted)' }}
-          className="px-2 py-1 text-xs rounded-md hover:opacity-80 cursor-pointer"
+        <div
+          className="flex items-center gap-1 shrink-0"
+          onDoubleClick={(e) => e.stopPropagation()}
         >
-          Esc ✕
-        </button>
+          <button
+            ref={settingsBtnRef}
+            type="button"
+            onClick={() => setSettingsOpen((prev) => !prev)}
+            aria-label={`${title} opacity settings`}
+            aria-expanded={settingsOpen}
+            title="Window opacity"
+            style={{
+              color: settingsOpen ? 'var(--ca-accent)' : 'var(--ca-muted)',
+              backgroundColor: settingsOpen ? 'var(--ca-hover)' : 'transparent',
+            }}
+            className="p-1.5 rounded-md hover:opacity-80 cursor-pointer flex items-center justify-center"
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M2.5 4.5H13.5M2.5 11.5H13.5M6 2.5V6.5M10 9.5V13.5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={`Close ${title}`}
+            title="Close (Esc)"
+            style={{ color: 'var(--ca-muted)' }}
+            className="px-1.5 py-1 text-xs rounded-md hover:opacity-80 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+
+        {settingsOpen && (
+          <div
+            ref={settingsPopoverRef}
+            onPointerDown={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+            role="region"
+            aria-label="Window settings"
+            style={{
+              backgroundColor: 'var(--ca-surface-solid)',
+              borderColor: 'var(--ca-border)',
+              color: 'var(--ca-text)',
+            }}
+            className="absolute right-3 top-full mt-1.5 z-40 w-56 rounded-lg border shadow-xl p-3 text-xs cursor-default"
+          >
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label htmlFor={sliderId} style={{ color: 'var(--ca-muted)' }} className="font-medium">
+                Window opacity
+              </label>
+              <span className="font-mono text-[11px]" style={{ color: 'var(--ca-text)' }}>
+                {Math.round(opacity * 100)}%
+              </span>
+            </div>
+            <input
+              id={sliderId}
+              type="range"
+              min={SLIDER_MIN_OPACITY}
+              max={MAX_WINDOW_OPACITY}
+              step={0.02}
+              value={Math.max(SLIDER_MIN_OPACITY, opacity)}
+              onChange={(e) => onOpacityChange(Number.parseFloat(e.target.value))}
+              style={{ accentColor: 'var(--ca-accent)' }}
+              className="w-full cursor-pointer"
+            />
+          </div>
+        )}
       </header>
 
       {headerTabs}
 
       <main className={contentClassName}>{children}</main>
-
-      <footer
-        style={{
-          borderColor: 'var(--ca-border)',
-          backgroundColor: 'var(--ca-surface-subtle)',
-        }}
-        className="flex items-center justify-between gap-3 px-4 py-2 border-t text-xs select-none"
-      >
-        <label htmlFor={sliderId} style={{ color: 'var(--ca-muted)' }} className="whitespace-nowrap">
-          Opacity ({Math.round(opacity * 100)}%)
-        </label>
-        <input
-          id={sliderId}
-          type="range"
-          min={MIN_WINDOW_OPACITY}
-          max={MAX_WINDOW_OPACITY}
-          step={0.02}
-          value={opacity}
-          onChange={(e) => onOpacityChange(Number.parseFloat(e.target.value))}
-          style={{ accentColor: 'var(--ca-accent)' }}
-          className="w-36 cursor-pointer"
-        />
-      </footer>
 
       {/* Edge & corner resize handles */}
       <div
