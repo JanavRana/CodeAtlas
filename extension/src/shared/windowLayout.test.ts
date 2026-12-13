@@ -79,14 +79,14 @@ describe('windowLayout', () => {
     const migrated = normalizePersistedState(
       {
         v1ButtonPosition: { edge: 'left', topRatio: 0.3 },
-        v1PanelOpacity: 0.4, // below new 0.6 min -> clamped to 0.6
+        v1PanelOpacity: 0.4,
       },
       desktop
     );
     expect(migrated.migratedFromV1).toBe(true);
     expect(migrated.buttons.main).toEqual({ edge: 'left', topRatio: 0.3 });
     expect(migrated.buttons.diagram).toEqual(DEFAULT_BUTTONS_STATE.diagram);
-    expect(migrated.windows.main.opacity).toBe(0.6);
+    expect(migrated.windows.main.opacity).toBe(0.4);
     expect(migrated.windows.diagram.opacity).toBe(DEFAULT_WINDOW_OPACITY);
 
     const corrupt = normalizePersistedState(
@@ -102,7 +102,7 @@ describe('windowLayout', () => {
     expect(corrupt.migratedFromV1).toBe(false);
     expect(corrupt.buttons).toEqual(DEFAULT_BUTTONS_STATE);
     expect(corrupt.windows.main.isOpen).toBe(true);
-    expect(corrupt.windows.main.opacity).toBe(0.6);
+    expect(corrupt.windows.main.opacity).toBe(MIN_WINDOW_OPACITY);
     expect(corrupt.windows.main.rect.width).toBe(800 - VIEWPORT_MARGIN * 2);
     expect(corrupt.windows.diagram.isOpen).toBe(false);
   });

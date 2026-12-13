@@ -1,9 +1,37 @@
-export type WorkerRequest = {
-  type: 'PING';
-  timestamp: number;
-};
+import type { RepoRef } from './repoParser';
+import type {
+  DiagramResult,
+  ProviderResult,
+  WikiAnswer,
+  WikiPageSlice,
+  WikiTopic,
+} from './types';
 
-export type WorkerResponse =
+export type WorkerRequest =
+  | {
+      type: 'PING';
+      timestamp: number;
+    }
+  | {
+      type: 'GET_STRUCTURE';
+      repo: RepoRef;
+    }
+  | {
+      type: 'GET_WIKI_PAGE';
+      repo: RepoRef;
+      pageIndex: number;
+    }
+  | {
+      type: 'GET_DIAGRAM';
+      repo: RepoRef;
+    }
+  | {
+      type: 'ASK_QUESTION';
+      repo: RepoRef;
+      question: string;
+    };
+
+export type PongResponse =
   | {
       ok: true;
       type: 'PONG';
@@ -15,6 +43,38 @@ export type WorkerResponse =
       error: string;
     };
 
+export type ProviderWorkerResponse<T> =
+  | {
+      ok: true;
+      result: ProviderResult<T>;
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
+export type WorkerResponse =
+  | PongResponse
+  | ProviderWorkerResponse<WikiTopic[]>
+  | ProviderWorkerResponse<WikiPageSlice>
+  | ProviderWorkerResponse<DiagramResult>
+  | ProviderWorkerResponse<WikiAnswer>;
+
+export async function sendWorkerMessage(
+  request: { type: 'PING'; timestamp: number }
+): Promise<PongResponse>;
+export async function sendWorkerMessage(
+  request: { type: 'GET_STRUCTURE'; repo: RepoRef }
+): Promise<ProviderWorkerResponse<WikiTopic[]>>;
+export async function sendWorkerMessage(
+  request: { type: 'GET_WIKI_PAGE'; repo: RepoRef; pageIndex: number }
+): Promise<ProviderWorkerResponse<WikiPageSlice>>;
+export async function sendWorkerMessage(
+  request: { type: 'GET_DIAGRAM'; repo: RepoRef }
+): Promise<ProviderWorkerResponse<DiagramResult>>;
+export async function sendWorkerMessage(
+  request: { type: 'ASK_QUESTION'; repo: RepoRef; question: string }
+): Promise<ProviderWorkerResponse<WikiAnswer>>;
 export async function sendWorkerMessage(request: WorkerRequest): Promise<WorkerResponse> {
   try {
     const response = (await chrome.runtime.sendMessage(request)) as WorkerResponse | undefined;
@@ -29,4 +89,3 @@ export async function sendWorkerMessage(request: WorkerRequest): Promise<WorkerR
     };
   }
 }
-

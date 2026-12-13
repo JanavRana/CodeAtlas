@@ -2,3 +2,11 @@ node_modules/
 spikes/node_modules/
 extension/node_modules/
 extension/dist/
+.vscode
+.env
+.env.*
+*.pem
+coverage/
+playwright-report/
+test-results/
+.DS_Store

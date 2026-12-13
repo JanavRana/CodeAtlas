@@ -9,6 +9,12 @@ const distDir = resolve(rootDir, 'dist');
 const isDevMode = process.argv.includes('--dev');
 const mode = isDevMode ? 'development' : 'production';
 
+const sharedDefine = {
+  'process.env.NODE_ENV': JSON.stringify(mode),
+  'import.meta.env.DEV': JSON.stringify(isDevMode),
+  'import.meta.env.PROD': JSON.stringify(!isDevMode),
+};
+
 async function runBuild() {
   await rm(distDir, { recursive: true, force: true });
   await mkdir(distDir, { recursive: true });
@@ -19,9 +25,7 @@ async function runBuild() {
     mode,
     configFile: false,
     plugins: [react()],
-    define: {
-      'process.env.NODE_ENV': JSON.stringify(mode),
-    },
+    define: sharedDefine,
     build: {
       outDir: distDir,
       emptyOutDir: false,
@@ -46,9 +50,7 @@ async function runBuild() {
     root: rootDir,
     mode,
     configFile: false,
-    define: {
-      'process.env.NODE_ENV': JSON.stringify(mode),
-    },
+    define: sharedDefine,
     build: {
       outDir: distDir,
       emptyOutDir: false,

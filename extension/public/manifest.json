@@ -2,9 +2,13 @@
   "manifest_version": 3,
   "name": "CodeAtlas",
   "version": "0.1.0",
-  "description": "Floating GitHub repository explorer overlay (Phase 1 skeleton).",
+  "description": "Floating GitHub repository explorer overlay.",
   "permissions": [
     "storage"
+  ],
+  "host_permissions": [
+    "https://mcp.deepwiki.com/*",
+    "https://gitdiagram.com/*"
   ],
   "background": {
     "service_worker": "sw.js",
@@ -22,4 +26,3 @@
     }
   ]
 }
-
