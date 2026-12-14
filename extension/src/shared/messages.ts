@@ -27,6 +27,7 @@ export type WorkerRequest =
       type: 'GET_DIAGRAM';
       repo: RepoRef;
       forceRefresh?: boolean;
+      bypassCache?: boolean;
     }
   | {
       type: 'ASK_QUESTION';
@@ -73,7 +74,7 @@ export async function sendWorkerMessage(
   request: { type: 'GET_WIKI_PAGE'; repo: RepoRef; pageIndex: number; forceRefresh?: boolean }
 ): Promise<ProviderWorkerResponse<WikiPageSlice>>;
 export async function sendWorkerMessage(
-  request: { type: 'GET_DIAGRAM'; repo: RepoRef; forceRefresh?: boolean }
+  request: { type: 'GET_DIAGRAM'; repo: RepoRef; forceRefresh?: boolean; bypassCache?: boolean }
 ): Promise<ProviderWorkerResponse<DiagramResult>>;
 export async function sendWorkerMessage(
   request: { type: 'ASK_QUESTION'; repo: RepoRef; question: string }

@@ -894,7 +894,7 @@ export function OverviewView({
             color: 'var(--ca-accent-fg)',
             borderColor: 'var(--ca-border)',
           }}
-          className="absolute bottom-3 right-3 z-20 w-10 h-10 rounded-full border shadow-lg flex items-center justify-center hover:opacity-95 active:scale-95 transition-transform cursor-pointer"
+          className="absolute bottom-4 right-6 z-20 w-10 h-10 rounded-full border shadow-lg flex items-center justify-center hover:opacity-95 active:scale-95 transition-transform cursor-pointer"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path
@@ -920,7 +920,7 @@ export function OverviewView({
             borderColor: 'var(--ca-border)',
             color: 'var(--ca-text)',
           }}
-          className="absolute left-3 right-3 bottom-3 z-20 rounded-xl border shadow-2xl p-2.5"
+          className="absolute left-4 right-6 bottom-4 z-20 rounded-xl border shadow-2xl p-2.5"
         >
           <form
             className="flex items-center gap-2"

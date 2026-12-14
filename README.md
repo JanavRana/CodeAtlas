@@ -51,7 +51,7 @@ npm run build
 - **Full-height diagram canvas:** The Architecture Diagram window hides its floating launch button while open, places the star count badge and settings/opacity popover in a slim title bar, and gives the diagram canvas the full remaining height.
 - **Floating overlay controls:**
   - **Bottom-right pill:** Zoom out (`−`), current zoom %, zoom in (`+`), `Fit`, and `Reset` (`100%`).
-  - **Top-right icon pill:** Toggle **Show all edge labels** (off by default for compact layouts), toggle **Architecture Explanation** card, **Copy Mermaid**, **Download SVG** (self-contained themed `.svg`), **Open on gitdiagram.com**, and **Maximize / Restore**.
+  - **Top-right icon pill:** Toggle **Show all edge labels** (off by default for compact layouts), toggle **Architecture Explanation** card, **Reload diagram** (bypasses the 24h positive cache to pick up regenerated graphs), **Copy Mermaid**, **Download SVG** (self-contained themed `.svg`), **Open on gitdiagram.com**, and **Maximize / Restore**.
 - **Hover & pin path tracing:**
   - **Hovering** a node highlights it alongside its direct incoming/outgoing edges and immediate neighbor nodes, dims unrelated elements, and displays floating labels on the highlighted edges.
   - **Clicking** a node (or pressing `Tab` then `Enter`) pins the full upstream/downstream BFS path and opens a compact node card with its title, repository path, and **Open on GitHub** link. Clicking empty canvas or pressing `Escape` clears the pin.
@@ -59,7 +59,7 @@ npm run build
 ## Phase 4 overview & DeepWiki reader
 
 - **Slim layout & progressive loading:** Opens directly in a single slim title bar (matching the Diagram window, with no tab or Contents rows above the page). Requests `read_wiki_structure` first to populate the TOC immediately, then fetches one split page at a time via `GET_WIKI_PAGE` (backed by IndexedDB cache) while remembering the last viewed page per repository. Includes `forceRefresh` bypass for the 60s unindexed cache and automatic visibility/focus re-checks (throttled to <= 1 / 10s).
-- **Responsive TOC, header & Ask access:** Shows a compact `☰ N/M` Contents drawer toggle in the title bar below `640px` and a persistent left sidebar above `640px`, deduplicates DeepWiki's repeated leading `# Title` heading, includes Copy Markdown / Open on DeepWiki / Maximize actions + AI attribution, and provides a bottom-right floating **Ask** circle that expands into a question bar (placeholder ready for Phase 5).
+- **Responsive TOC, header & Ask access:** Shows a compact `☰ N/M` Contents drawer toggle in the title bar below `640px` and a persistent left sidebar above `640px`, deduplicates DeepWiki's repeated leading `# Title` heading, moves `Relevant source files` `<details>` blocks to the bottom of pages, includes Copy Markdown / Open on DeepWiki / Maximize actions + AI attribution, and provides a bottom-right floating **Ask** circle that expands into a question bar (placeholder ready for Phase 5).
 - **Security & lazy rendering:** `marked` (with raw HTML disabled) + `DOMPurify` (strict tag/attribute allowlist and `http`/`https`-only links; remote `<img>` tags blocked) and `mermaid` run lazily inside the extension iframe (`diagram-frame.html`) rather than bloating `content.js`. Embedded Mermaid blocks render lazily via `IntersectionObserver` (max 2 concurrent) with a pan/zoom **"View larger"** overlay.
 
 ## GitHub SPA navigation notes

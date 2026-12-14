@@ -22,7 +22,7 @@ export interface WikiProvider {
 export interface DiagramProvider {
   getDiagram(
     repo: RepoRef,
-    options?: { forceRefresh?: boolean }
+    options?: { forceRefresh?: boolean; bypassCache?: boolean }
   ): Promise<ProviderResult<DiagramResult>>;
 }
 

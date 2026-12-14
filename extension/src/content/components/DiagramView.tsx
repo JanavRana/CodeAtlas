@@ -296,15 +296,15 @@ export function DiagramView({
   const pinnedElRef = useRef<Element | null>(null);
 
   const fetchDiagram = useCallback(
-    async (forceRefresh: boolean) => {
+    async (forceRefresh: boolean, bypassCache: boolean = false) => {
       const seq = ++requestSeqRef.current;
       setLoading(true);
       setElapsedSec(0);
-      if (forceRefresh) {
+      if (forceRefresh || bypassCache) {
         lastAutoCheckRef.current = Date.now();
       }
 
-      const res = await workerClient.getDiagram(repo, { forceRefresh });
+      const res = await workerClient.getDiagram(repo, { forceRefresh, bypassCache });
       if (seq !== requestSeqRef.current) return;
       setResult(res);
       setLoading(false);
@@ -1124,6 +1124,32 @@ export function DiagramView({
             </svg>
           </button>
         )}
+
+        <button
+          type="button"
+          aria-label="Reload diagram from GitDiagram"
+          title={loading ? 'Reloading diagram…' : 'Reload diagram'}
+          disabled={loading}
+          onClick={() => void fetchDiagram(true, true)}
+          className="p-1.5 rounded hover:opacity-80 disabled:opacity-40 cursor-pointer flex items-center justify-center"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 16 16"
+            fill="none"
+            aria-hidden="true"
+            className={loading ? 'animate-spin' : ''}
+          >
+            <path
+              d="M13.2 8A5.2 5.2 0 1 1 11.7 4.3M13.5 2.5v2.7h-2.7"
+              stroke="currentColor"
+              strokeWidth="1.35"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
 
         <button
           type="button"

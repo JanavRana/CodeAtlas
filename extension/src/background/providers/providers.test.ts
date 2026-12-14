@@ -330,6 +330,11 @@ describe('DeepWikiMcpProvider and GitDiagramMcpProvider', () => {
     const stillCached = await provider.getDiagram(repo, { forceRefresh: true });
     expect(stillCached.status).toBe('ready');
     expect(diagramCalls).toBe(2);
+
+    // 5. Explicit bypassCache: true bypasses a fresh ready cache entry (used by Reload button)
+    const reloaded = await provider.getDiagram(repo, { forceRefresh: true, bypassCache: true });
+    expect(reloaded.status).toBe('ready');
+    expect(diagramCalls).toBe(3);
   });
 
   it('forceRefresh on DeepWiki getStructure and getWiki bypasses only negative cache', async () => {

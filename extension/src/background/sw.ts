@@ -78,6 +78,7 @@ async function handleWorkerRequest(message: WorkerRequest): Promise<WorkerRespon
     case 'GET_DIAGRAM': {
       const result = await diagramProvider.getDiagram(message.repo, {
         forceRefresh: message.forceRefresh,
+        bypassCache: message.bypassCache,
       });
       return { ok: true, result };
     }

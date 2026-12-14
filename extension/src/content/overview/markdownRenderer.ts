@@ -360,10 +360,15 @@ function createMarkdownCompiler(
   });
 }
 
+function isRelevantSourceFilesSummary(summary: string): boolean {
+  return /relevant\s+source\s+files/i.test(summary);
+}
+
 function compileMarkdownRecursive(
   source: string,
   compiler: Marked,
   renderedDetailsMap: Map<string, string>,
+  bottomDetails: string[],
   nonce: string,
   depth: number = 0
 ): string {
@@ -382,11 +387,11 @@ function compileMarkdownRecursive(
 
   for (const block of blocks) {
     transformed += source.slice(cursor, block.start);
-    const tokenKey = `CA_DETAILS_${nonce}_${renderedDetailsMap.size}_TOKEN`;
     const bodyHtml = compileMarkdownRecursive(
       block.body,
       compiler,
       renderedDetailsMap,
+      bottomDetails,
       nonce,
       depth + 1
     );
@@ -395,8 +400,15 @@ function compileMarkdownRecursive(
       `<summary class="ca-md-summary">${escapeHtml(block.summary)}</summary>` +
       `<div class="ca-md-details-body">${bodyHtml}</div>` +
       `</details>`;
-    renderedDetailsMap.set(tokenKey, detailsHtml);
-    transformed += `\n\n${tokenKey}\n\n`;
+
+    if (depth === 0 && isRelevantSourceFilesSummary(block.summary)) {
+      bottomDetails.push(detailsHtml);
+      transformed += '\n\n';
+    } else {
+      const tokenKey = `CA_DETAILS_${nonce}_${renderedDetailsMap.size}_TOKEN`;
+      renderedDetailsMap.set(tokenKey, detailsHtml);
+      transformed += `\n\n${tokenKey}\n\n`;
+    }
     cursor = block.end;
   }
 
@@ -408,6 +420,9 @@ function compileMarkdownRecursive(
     compiled = compiled
       .replace(`<p>${tokenKey}</p>`, detailsHtml)
       .replace(tokenKey, detailsHtml);
+  }
+  if (depth === 0 && bottomDetails.length > 0) {
+    compiled += `\n${bottomDetails.join('\n')}`;
   }
   return compiled;
 }
@@ -462,9 +477,16 @@ export function renderSafeWikiMarkdown(
   const codeBlocks: string[] = [];
   const compiler = createMarkdownCompiler(topics, mermaidBlocks, codeBlocks);
   const renderedDetailsMap = new Map<string, string>();
+  const bottomDetails: string[] = [];
   const nonce = Math.random().toString(36).slice(2, 10);
 
-  const rawHtml = compileMarkdownRecursive(dedupedMarkdown, compiler, renderedDetailsMap, nonce);
+  const rawHtml = compileMarkdownRecursive(
+    dedupedMarkdown,
+    compiler,
+    renderedDetailsMap,
+    bottomDetails,
+    nonce
+  );
   const cleanHtml = sanitizeCompiledHtml(rawHtml);
 
   return {

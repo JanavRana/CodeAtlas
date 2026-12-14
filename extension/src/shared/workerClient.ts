@@ -54,13 +54,14 @@ export const workerClient = {
 
   async getDiagram(
     repo: RepoRef,
-    options?: { forceRefresh?: boolean }
+    options?: { forceRefresh?: boolean; bypassCache?: boolean }
   ): Promise<ProviderResult<DiagramResult>> {
     return unwrap(
       await sendWorkerMessage({
         type: 'GET_DIAGRAM',
         repo,
         ...(options?.forceRefresh ? { forceRefresh: true } : {}),
+        ...(options?.bypassCache ? { bypassCache: true } : {}),
       })
     );
   },

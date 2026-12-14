@@ -41,6 +41,7 @@ export async function executeCachedRead<T>(params: {
   cache: CacheAdapter<T>;
   retryOptions?: RetryOptions;
   forceRefresh?: boolean;
+  bypassCache?: boolean;
   fetchRemote: () => Promise<ProviderResult<T>>;
 }): Promise<ProviderResult<T>> {
   const invalid = validateRepoRef(params.repo);
@@ -52,14 +53,15 @@ export async function executeCachedRead<T>(params: {
     const cached = await params.cache.get();
     if (cached.state === 'fresh') {
       if (cached.entry.kind === 'ready') {
-        return {
-          status: 'ready',
-          data: cached.entry.data,
-          fetchedAt: cached.entry.fetchedAt,
-        };
-      }
-      // forceRefresh bypasses only negative (not_available) cache entries.
-      if (!params.forceRefresh) {
+        if (!params.bypassCache) {
+          return {
+            status: 'ready',
+            data: cached.entry.data,
+            fetchedAt: cached.entry.fetchedAt,
+          };
+        }
+      } else if (!params.forceRefresh && !params.bypassCache) {
+        // forceRefresh bypasses negative (not_available) cache entries; bypassCache bypasses all fresh entries.
         return {
           status: 'not_available',
           reason: cached.entry.reason,
@@ -69,7 +71,12 @@ export async function executeCachedRead<T>(params: {
       }
     }
 
-    const staleFallback = cached.state === 'stale' ? cached.entry : null;
+    const staleFallback =
+      cached.state === 'stale'
+        ? cached.entry
+        : cached.state === 'fresh' && cached.entry.kind === 'ready'
+          ? cached.entry
+          : null;
 
     if (!params.breaker.canExecute()) {
       const openError: ProviderError = {

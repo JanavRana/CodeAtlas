@@ -231,4 +231,39 @@ describe('markdownRenderer security and rendering', () => {
     expect(rendered.html).not.toContain('<h1');
     expect(rendered.html).toContain('Paragraph');
   });
+
+  it('moves Relevant source files details blocks to the bottom of the page while keeping other details inline', () => {
+    const md = [
+      '# Overview',
+      '',
+      '<details>',
+      '<summary>Relevant source files</summary>',
+      '',
+      '- [src/main.ts](https://github.com/o/r/blob/HEAD/src/main.ts)',
+      '',
+      '</details>',
+      '',
+      'First body paragraph.',
+      '',
+      '<details>',
+      '<summary>Advanced notes</summary>',
+      '',
+      'Mid-page note.',
+      '',
+      '</details>',
+      '',
+      'Final paragraph.',
+    ].join('\n');
+
+    const { html } = renderSafeWikiMarkdown(md, [], { pageTitle: 'Overview' });
+    const firstBodyIdx = html.indexOf('First body paragraph.');
+    const advancedIdx = html.indexOf('Advanced notes');
+    const finalIdx = html.indexOf('Final paragraph.');
+    const relevantIdx = html.indexOf('Relevant source files');
+
+    expect(firstBodyIdx).toBeGreaterThan(-1);
+    expect(advancedIdx).toBeGreaterThan(firstBodyIdx);
+    expect(finalIdx).toBeGreaterThan(advancedIdx);
+    expect(relevantIdx).toBeGreaterThan(finalIdx);
+  });
 });
