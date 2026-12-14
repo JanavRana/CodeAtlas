@@ -120,10 +120,11 @@ export async function renderMermaidViaFrame(
 export async function renderMarkdownViaFrame(
   markdown: string,
   topics: readonly WikiTopic[],
+  pageTitle?: string,
   timeoutMs: number = 15_000
 ): Promise<RenderedMarkdownResult> {
   return postToRenderFrame<RenderedMarkdownResult>(
-    { type: 'RENDER_MARKDOWN', markdown, topics },
+    { type: 'RENDER_MARKDOWN', markdown, topics, ...(pageTitle ? { pageTitle } : {}) },
     'RENDER_MARKDOWN_RESULT',
     timeoutMs,
     'Markdown rendering timed out.',

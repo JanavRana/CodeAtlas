@@ -7,7 +7,11 @@ import {
   normalizeWikiContents,
   normalizeWikiStructure,
 } from '../../background/normalizers/deepwikiNormalizer';
-import { isAllowedHttpUrl, renderSafeWikiMarkdown } from './markdownRenderer';
+import {
+  isAllowedHttpUrl,
+  renderSafeWikiMarkdown,
+  stripDuplicateLeadingHeading,
+} from './markdownRenderer';
 
 const FIXTURE_DIR = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -195,5 +199,36 @@ describe('markdownRenderer security and rendering', () => {
 
     expect(out.html.length).toBeGreaterThan(1000);
     expect(elapsedMs).toBeLessThan(500);
+  });
+
+  it('strips duplicate leading page heading while keeping unrelated headings intact', () => {
+    expect(
+      stripDuplicateLeadingHeading(
+        '# Overview\n\nBody text',
+        'Overview'
+      )
+    ).toBe('Body text');
+
+    // Matches DeepWiki's real minor typo case ("Sefltests" vs "Selftests")
+    expect(
+      stripDuplicateLeadingHeading(
+        '# Testing, Sefltests, and Developer Tooling\n\nContent',
+        'Testing, Selftests, and Developer Tooling'
+      )
+    ).toBe('Content');
+
+    // Preserves non-matching headings
+    expect(
+      stripDuplicateLeadingHeading(
+        '# Architecture Deep Dive\n\nBody',
+        'Overview'
+      )
+    ).toBe('# Architecture Deep Dive\n\nBody');
+
+    const rendered = renderSafeWikiMarkdown('# My Topic\n\nParagraph', [], {
+      pageTitle: 'My Topic',
+    });
+    expect(rendered.html).not.toContain('<h1');
+    expect(rendered.html).toContain('Paragraph');
   });
 });

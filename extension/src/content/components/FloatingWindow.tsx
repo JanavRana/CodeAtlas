@@ -17,6 +17,7 @@ interface FloatingWindowProps {
   title: string;
   repoLabel: string;
   titleBadge?: ReactNode;
+  headerActions?: ReactNode;
   rect: WindowRect;
   viewport: ViewportSize;
   opacity: number;
@@ -39,6 +40,7 @@ export function FloatingWindow({
   title,
   repoLabel,
   titleBadge,
+  headerActions,
   rect,
   viewport,
   opacity,
@@ -249,6 +251,7 @@ export function FloatingWindow({
           className="flex items-center gap-1 shrink-0"
           onDoubleClick={(e) => e.stopPropagation()}
         >
+          {headerActions}
           <button
             ref={settingsBtnRef}
             type="button"

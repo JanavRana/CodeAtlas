@@ -9,6 +9,46 @@ export interface RenderedMarkdownResult {
   codeBlocks: string[];
 }
 
+export interface RenderWikiMarkdownOptions {
+  pageTitle?: string;
+}
+
+function normalizeHeadingCompare(text: string): string {
+  return text.trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+/**
+ * Removes a redundant leading `# Heading` from DeepWiki page bodies when it
+ * matches (or near-matches, e.g. 1-word typo) the page title already rendered
+ * in the Overview header.
+ */
+export function stripDuplicateLeadingHeading(
+  markdown: string,
+  pageTitle?: string
+): string {
+  if (!pageTitle) return markdown;
+  const trimmed = markdown.trimStart();
+  const match = trimmed.match(/^#\s+([^\r\n]+)(?:\r?\n|$)/);
+  if (!match) return markdown;
+
+  const normHeading = normalizeHeadingCompare(match[1]);
+  const normTitle = normalizeHeadingCompare(pageTitle);
+  if (!normHeading || !normTitle) return markdown;
+
+  let isMatch = normHeading === normTitle;
+  if (!isMatch) {
+    const headingWords = normHeading.split(' ');
+    const titleWords = new Set(normTitle.split(' '));
+    const shared = headingWords.filter((w) => titleWords.has(w)).length;
+    if (shared / Math.max(headingWords.length, titleWords.size) >= 0.7) {
+      isMatch = true;
+    }
+  }
+
+  if (!isMatch) return markdown;
+  return trimmed.slice(match[0].length).replace(/^\r?\n+/, '');
+}
+
 const ALLOWED_TAGS = [
   'h1',
   'h2',
@@ -414,15 +454,17 @@ function sanitizeCompiledHtml(rawHtml: string): string {
  */
 export function renderSafeWikiMarkdown(
   markdown: string,
-  topics: readonly WikiTopic[] = []
+  topics: readonly WikiTopic[] = [],
+  options?: RenderWikiMarkdownOptions
 ): RenderedMarkdownResult {
+  const dedupedMarkdown = stripDuplicateLeadingHeading(markdown, options?.pageTitle);
   const mermaidBlocks: string[] = [];
   const codeBlocks: string[] = [];
   const compiler = createMarkdownCompiler(topics, mermaidBlocks, codeBlocks);
   const renderedDetailsMap = new Map<string, string>();
   const nonce = Math.random().toString(36).slice(2, 10);
 
-  const rawHtml = compileMarkdownRecursive(markdown, compiler, renderedDetailsMap, nonce);
+  const rawHtml = compileMarkdownRecursive(dedupedMarkdown, compiler, renderedDetailsMap, nonce);
   const cleanHtml = sanitizeCompiledHtml(rawHtml);
 
   return {

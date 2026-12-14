@@ -22,9 +22,20 @@ import {
   type WikiTocNode,
 } from './wikiNavigation';
 
+export interface OverviewHeaderMeta {
+  showDrawerToggle: boolean;
+  currentNumber: number;
+  totalPages: number;
+  drawerOpen: boolean;
+}
+
 interface OverviewViewProps {
   repo: RepoRef;
   theme: ThemeMode;
+  isMaximized?: boolean;
+  onToggleMaximize?: () => void;
+  onHeaderMetaChange?: (meta: OverviewHeaderMeta) => void;
+  toggleDrawerRef?: MutableRefObject<(() => void) | null>;
   escapeDismissRef?: MutableRefObject<(() => boolean) | null>;
 }
 
@@ -120,7 +131,15 @@ function PageContentSkeleton() {
   );
 }
 
-export function OverviewView({ repo, theme, escapeDismissRef }: OverviewViewProps) {
+export function OverviewView({
+  repo,
+  theme,
+  isMaximized = false,
+  onToggleMaximize,
+  onHeaderMetaChange,
+  toggleDrawerRef,
+  escapeDismissRef,
+}: OverviewViewProps) {
   const [structureRes, setStructureRes] = useState<ProviderResult<WikiTopic[]> | null>(null);
   const [structureLoading, setStructureLoading] = useState<boolean>(true);
   const [pageRes, setPageRes] = useState<ProviderResult<WikiPageSlice> | null>(null);
@@ -130,6 +149,9 @@ export function OverviewView({ repo, theme, escapeDismissRef }: OverviewViewProp
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [copiedMarkdown, setCopiedMarkdown] = useState<boolean>(false);
   const [lightboxSvg, setLightboxSvg] = useState<string | null>(null);
+  const [askOpen, setAskOpen] = useState<boolean>(false);
+  const [askDraft, setAskDraft] = useState<string>('');
+  const [askSubmittedNotice, setAskSubmittedNotice] = useState<boolean>(false);
   const [renderedPage, setRenderedPage] = useState<RenderedMarkdownResult | null>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
   const [mermaidSlots, setMermaidSlots] = useState<Array<{ idx: number; el: HTMLElement }>>([]);
@@ -189,6 +211,9 @@ export function OverviewView({ repo, theme, escapeDismissRef }: OverviewViewProp
     setPageRes(null);
     setDrawerOpen(false);
     setLightboxSvg(null);
+    setAskOpen(false);
+    setAskDraft('');
+    setAskSubmittedNotice(false);
     setActivePageIndex(0);
     void loadRepoOverview(false);
   }, [loadRepoOverview]);
@@ -227,9 +252,13 @@ export function OverviewView({ repo, theme, escapeDismissRef }: OverviewViewProp
     };
   }, [structureLoading, structureRes?.status, loadRepoOverview]);
 
-  // Escape order: close Lightbox first, then mobile Contents drawer, before window closes
+  // Escape order: close Ask bar first, then Lightbox, then mobile Contents drawer, before window closes
   if (escapeDismissRef) {
     escapeDismissRef.current = () => {
+      if (askOpen) {
+        setAskOpen(false);
+        return true;
+      }
       if (lightboxSvg !== null) {
         setLightboxSvg(null);
         return true;
@@ -242,11 +271,24 @@ export function OverviewView({ repo, theme, escapeDismissRef }: OverviewViewProp
     };
   }
 
+  if (toggleDrawerRef) {
+    toggleDrawerRef.current = () => setDrawerOpen((prev) => !prev);
+  }
+
   const topics = useMemo(
     () => (structureRes?.status === 'ready' ? structureRes.data : []),
     [structureRes]
   );
   const tocTree = useMemo(() => buildWikiTocTree(topics), [topics]);
+
+  useEffect(() => {
+    onHeaderMetaChange?.({
+      showDrawerToggle: !isWide && topics.length > 0,
+      currentNumber: activePageIndex + 1,
+      totalPages: topics.length,
+      drawerOpen,
+    });
+  }, [isWide, topics.length, activePageIndex, drawerOpen, onHeaderMetaChange]);
 
   const selectPage = useCallback(
     (nextIndex: number) => {
@@ -276,7 +318,10 @@ export function OverviewView({ repo, theme, escapeDismissRef }: OverviewViewProp
     setRenderedPage(null);
     setRenderError(null);
 
-    void renderMarkdownViaFrame(pageRes.data.page.markdown, topics)
+    const activeTopicTitle =
+      pageRes.data.page.title || topics[activePageIndex]?.title || undefined;
+
+    void renderMarkdownViaFrame(pageRes.data.page.markdown, topics, activeTopicTitle)
       .then((res) => {
         if (cancelled) return;
         setRenderedPage(res);
@@ -289,7 +334,7 @@ export function OverviewView({ repo, theme, escapeDismissRef }: OverviewViewProp
     return () => {
       cancelled = true;
     };
-  }, [pageRes, topics]);
+  }, [pageRes, topics, activePageIndex]);
 
   // Mount sanitized HTML and collect lazy Mermaid portal slots
   useEffect(() => {
@@ -468,43 +513,6 @@ export function OverviewView({ repo, theme, escapeDismissRef }: OverviewViewProp
 
   return (
     <div ref={containerRef} className="relative flex flex-col flex-1 min-h-0 overflow-hidden">
-      {/* Narrow-mode top bar with Contents drawer trigger */}
-      {!isWide && (
-        <div
-          className="flex items-center justify-between gap-2 px-3 py-1.5 border-b text-xs shrink-0"
-          style={{
-            borderColor: 'var(--ca-border)',
-            backgroundColor: 'var(--ca-surface-subtle)',
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => setDrawerOpen((prev) => !prev)}
-            aria-expanded={drawerOpen}
-            aria-label="Toggle table of contents"
-            style={{
-              borderColor: 'var(--ca-border)',
-              backgroundColor: 'var(--ca-surface-solid)',
-              color: 'var(--ca-text)',
-            }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border font-medium hover:opacity-80 cursor-pointer"
-          >
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path
-                d="M2.5 4h11M2.5 8h11M2.5 12h7.5"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-            </svg>
-            <span>Contents</span>
-          </button>
-          <span className="font-mono text-[11px] truncate" style={{ color: 'var(--ca-muted)' }}>
-            {totalPages > 0 ? `${activePageIndex + 1} / ${totalPages}` : ''}
-          </span>
-        </div>
-      )}
-
       <div className="relative flex flex-1 min-h-0 overflow-hidden">
         {/* Desktop TOC Sidebar (>= 640px) */}
         {isWide && (
@@ -565,18 +573,18 @@ export function OverviewView({ repo, theme, escapeDismissRef }: OverviewViewProp
         )}
 
         {/* Main Page Scroll Pane */}
-        <div ref={scrollRootRef} className="flex-1 min-w-0 overflow-y-auto p-4">
-          {/* Page Header & Attribution */}
+        <div ref={scrollRootRef} className="flex-1 min-w-0 overflow-y-auto px-4 pt-3 pb-16">
+          {/* Compact Single-Title Header & Attribution */}
           <header
-            className="pb-3 mb-3 border-b"
+            className="pb-2.5 mb-3 border-b"
             style={{ borderColor: 'var(--ca-border)' }}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="text-base font-semibold leading-snug" style={{ color: 'var(--ca-text)' }}>
+                <h2 className="text-[15px] font-semibold leading-snug" style={{ color: 'var(--ca-text)' }}>
                   {currentTitle}
                 </h2>
-                <p className="text-[11px] mt-1" style={{ color: 'var(--ca-muted)' }}>
+                <p className="text-[11px] mt-0.5" style={{ color: 'var(--ca-muted)' }}>
                   AI-generated by{' '}
                   <a
                     href={deepWikiRepoUrl}
@@ -659,6 +667,43 @@ export function OverviewView({ repo, theme, escapeDismissRef }: OverviewViewProp
                     />
                   </svg>
                 </a>
+
+                {onToggleMaximize && (
+                  <button
+                    type="button"
+                    aria-label={isMaximized ? 'Restore overview window' : 'Maximize overview window'}
+                    title={isMaximized ? 'Restore window size' : 'Maximize window'}
+                    onClick={onToggleMaximize}
+                    style={{
+                      borderColor: 'var(--ca-border)',
+                      backgroundColor: 'var(--ca-surface-solid)',
+                      color: 'var(--ca-text)',
+                    }}
+                    className="p-1.5 rounded border hover:opacity-80 cursor-pointer flex items-center justify-center"
+                  >
+                    {isMaximized ? (
+                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <path
+                          d="M6 2.5V6H2.5M10 13.5V10H13.5M13.5 6H10V2.5M2.5 10H6V13.5"
+                          stroke="currentColor"
+                          strokeWidth="1.35"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    ) : (
+                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <path
+                          d="M2.5 6V2.5H6M10 2.5H13.5V6M13.5 10V13.5H10M6 13.5H2.5V10"
+                          stroke="currentColor"
+                          strokeWidth="1.35"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    )}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -835,6 +880,102 @@ export function OverviewView({ repo, theme, escapeDismissRef }: OverviewViewProp
           )}
         </div>
       </div>
+
+      {/* Bottom-right Ask floating circle / expanding question bar (wired in Phase 5) */}
+      {!askOpen ? (
+        <button
+          type="button"
+          onClick={() => setAskOpen(true)}
+          aria-label={`Ask about ${repo.owner}/${repo.repo}`}
+          aria-expanded={false}
+          title="Ask a question (Phase 5)"
+          style={{
+            backgroundColor: 'var(--ca-accent-fill)',
+            color: 'var(--ca-accent-fg)',
+            borderColor: 'var(--ca-border)',
+          }}
+          className="absolute bottom-3 right-3 z-20 w-10 h-10 rounded-full border shadow-lg flex items-center justify-center hover:opacity-95 active:scale-95 transition-transform cursor-pointer"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M3 4.5A2 2 0 0 1 5 2.5h6a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7l-3 2.2v-2.2A2 2 0 0 1 3 9.5v-5Z"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M8 5.2a1.2 1.2 0 0 1 1 1.9c-.4.3-.6.5-.6.9M8 9.6h.01"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+      ) : (
+        <div
+          role="dialog"
+          aria-label={`Ask about ${repo.owner}/${repo.repo}`}
+          style={{
+            backgroundColor: 'var(--ca-surface-solid)',
+            borderColor: 'var(--ca-border)',
+            color: 'var(--ca-text)',
+          }}
+          className="absolute left-3 right-3 bottom-3 z-20 rounded-xl border shadow-2xl p-2.5"
+        >
+          <form
+            className="flex items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!askDraft.trim()) return;
+              setAskSubmittedNotice(true);
+            }}
+          >
+            <input
+              type="text"
+              autoFocus
+              value={askDraft}
+              onChange={(e) => {
+                setAskDraft(e.target.value);
+                if (askSubmittedNotice) setAskSubmittedNotice(false);
+              }}
+              placeholder={`Ask about ${repo.owner}/${repo.repo}…`}
+              aria-label="Ask a question about this repository"
+              style={{
+                borderColor: 'var(--ca-border)',
+                backgroundColor: 'var(--ca-surface-subtle)',
+                color: 'var(--ca-text)',
+              }}
+              className="flex-1 min-w-0 px-3 py-1.5 text-xs rounded-md border focus:outline-none focus:ring-2"
+            />
+            <button
+              type="submit"
+              disabled={!askDraft.trim()}
+              style={{
+                backgroundColor: 'var(--ca-accent-fill)',
+                color: 'var(--ca-accent-fg)',
+              }}
+              className="px-3 py-1.5 text-xs font-medium rounded-md disabled:opacity-50 cursor-pointer shrink-0"
+            >
+              Ask
+            </button>
+            <button
+              type="button"
+              onClick={() => setAskOpen(false)}
+              aria-label="Close Ask bar"
+              title="Close (Esc)"
+              style={{ color: 'var(--ca-muted)' }}
+              className="px-1.5 py-1 text-xs rounded hover:opacity-80 cursor-pointer shrink-0"
+            >
+              ✕
+            </button>
+          </form>
+          {askSubmittedNotice && (
+            <p className="text-[11px] mt-1.5 px-0.5" style={{ color: 'var(--ca-muted)' }}>
+              Q&amp;A answers will be enabled in Phase 5.
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Expanded Pan/Zoom Mermaid Overlay */}
       {lightboxSvg !== null && (

@@ -13,6 +13,7 @@ type FrameRequest =
       requestId: number;
       markdown: string;
       topics: WikiTopic[];
+      pageTitle?: string;
     };
 
 function serializeToWellFormedSvg(rawSvg: string): string {
@@ -62,7 +63,9 @@ window.addEventListener('message', async (event: MessageEvent<FrameRequest>) => 
   if (data.type === 'RENDER_MARKDOWN') {
     try {
       const { renderSafeWikiMarkdown } = await import('../overview/markdownRenderer');
-      const result = renderSafeWikiMarkdown(data.markdown, data.topics ?? []);
+      const result = renderSafeWikiMarkdown(data.markdown, data.topics ?? [], {
+        pageTitle: data.pageTitle,
+      });
       event.source?.postMessage(
         {
           type: 'RENDER_MARKDOWN_RESULT',

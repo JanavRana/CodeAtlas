@@ -134,6 +134,7 @@ Effort scale: S (a day or two), M (about a week), L (more than a week).
 
 - **Tasks:** structure then content flow; sanitized Markdown renderer; topic navigation; links to the DeepWiki page; handling for unindexed repositories.
 - **Acceptance:** overview and at least one other topic render correctly; malicious Markdown fixtures cannot execute script.
+- **Deferred layout idea (not implemented yet):** consider moving DeepWiki's `<details><summary>Relevant source files</summary>` block from the top of each page to the bottom so reading starts immediately with the overview prose.
 
 ### Phase 5: Ask tab (S to M, after Phase 2)
 

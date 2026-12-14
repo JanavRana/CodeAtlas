@@ -26,12 +26,7 @@ import {
 import { DiagramView } from './components/DiagramView';
 import { FloatingButton } from './components/FloatingButton';
 import { FloatingWindow } from './components/FloatingWindow';
-import {
-  TabPlaceholder,
-  type MainTab,
-  type PlaceholderState,
-} from './components/TabPlaceholder';
-import { OverviewView } from './overview/OverviewView';
+import { OverviewView, type OverviewHeaderMeta } from './overview/OverviewView';
 import type { ThemeMode } from './theme';
 
 interface AppProps {
@@ -39,13 +34,6 @@ interface AppProps {
   theme: ThemeMode;
   shadowRoot: ShadowRoot;
 }
-
-const MAIN_TABS: Array<{ id: MainTab; label: string }> = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'ask', label: 'Ask' },
-];
-
-const DEV_STATES: PlaceholderState[] = ['empty', 'loading', 'not-available', 'error'];
 
 function getViewportSize(): ViewportSize {
   return { width: window.innerWidth, height: window.innerHeight };
@@ -86,9 +74,14 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
     getDefaultWindowsState(getViewportSize())
   );
   const [zOrder, setZOrder] = useState<WindowId[]>(['diagram', 'main']);
-  const [mainTab, setMainTab] = useState<MainTab>('overview');
-  const [mainDevState, setMainDevState] = useState<PlaceholderState>('empty');
   const [workerStatus, setWorkerStatus] = useState<string>('checking...');
+  const [mainMaximized, setMainMaximized] = useState<boolean>(false);
+  const [overviewMeta, setOverviewMeta] = useState<OverviewHeaderMeta>({
+    showDrawerToggle: false,
+    currentNumber: 0,
+    totalPages: 0,
+    drawerOpen: false,
+  });
   const [diagramMaximized, setDiagramMaximized] = useState<boolean>(false);
   const [diagramStars, setDiagramStars] = useState<number | null>(null);
 
@@ -96,6 +89,7 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
   const diagramWindowRef = useRef<HTMLElement>(null);
   const mainEscapeRef = useRef<(() => boolean) | null>(null);
   const mainInnerEscapeRef = useRef<(() => boolean) | null>(null);
+  const toggleOverviewDrawerRef = useRef<(() => void) | null>(null);
   const diagramEscapeRef = useRef<(() => boolean) | null>(null);
   const diagramInnerEscapeRef = useRef<(() => boolean) | null>(null);
 
@@ -137,8 +131,13 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
   }, []);
 
   useEffect(() => {
-    setMainTab('overview');
     setDiagramStars(null);
+    setOverviewMeta({
+      showDrawerToggle: false,
+      currentNumber: 0,
+      totalPages: 0,
+      drawerOpen: false,
+    });
   }, [repo?.owner, repo?.repo]);
 
   const anyWindowOpen = windows.main.isOpen || windows.diagram.isOpen;
@@ -175,7 +174,7 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
       if (!targetToClose) return;
       if (targetToClose === 'main') {
         if (mainEscapeRef.current?.()) return;
-        if (mainTab === 'overview' && mainInnerEscapeRef.current?.()) return;
+        if (mainInnerEscapeRef.current?.()) return;
       }
       if (targetToClose === 'diagram') {
         if (diagramEscapeRef.current?.()) return;
@@ -310,111 +309,82 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
 
   const zIndexFor = (id: WindowId) => (zOrder[zOrder.length - 1] === id ? 20 : 10);
 
-  const renderDevStateBar = (
-    current: PlaceholderState,
-    onSelect: (next: PlaceholderState) => void
-  ) =>
-    import.meta.env.DEV ? (
-      <div
-        style={{
-          borderColor: 'var(--ca-border)',
-          backgroundColor: 'var(--ca-surface-subtle)',
-        }}
-        className="flex items-center gap-1.5 px-3 py-1.5 border-b"
-      >
-        <span className="text-[11px] font-medium mr-1" style={{ color: 'var(--ca-muted)' }}>
-          Dev state:
-        </span>
-        {DEV_STATES.map((stateName) => {
-          const selected = current === stateName;
-          return (
-            <button
-              key={stateName}
-              type="button"
-              onClick={() => onSelect(stateName)}
-              style={{
-                backgroundColor: selected ? 'var(--ca-accent-fill)' : 'var(--ca-surface-solid)',
-                color: selected ? 'var(--ca-accent-fg)' : 'var(--ca-text)',
-                borderColor: selected ? 'var(--ca-accent)' : 'var(--ca-border)',
-              }}
-              className="px-2 py-0.5 text-[11px] rounded border"
-            >
-              {stateName}
-            </button>
-          );
-        })}
-      </div>
-    ) : null;
-
   return (
     <div className={theme === 'dark' ? 'dark' : ''}>
       {windows.main.isOpen && (
         <FloatingWindow
           id="main"
-          title="CodeAtlas"
+          title="Overview"
           repoLabel={repoLabel}
-          rect={windows.main.rect}
+          headerActions={
+            overviewMeta.showDrawerToggle ? (
+              <button
+                type="button"
+                onClick={() => toggleOverviewDrawerRef.current?.()}
+                aria-expanded={overviewMeta.drawerOpen}
+                aria-label="Toggle table of contents"
+                title="Table of contents"
+                style={{
+                  borderColor: overviewMeta.drawerOpen ? 'var(--ca-accent)' : 'var(--ca-border)',
+                  backgroundColor: overviewMeta.drawerOpen
+                    ? 'var(--ca-hover)'
+                    : 'var(--ca-surface-subtle)',
+                  color: overviewMeta.drawerOpen ? 'var(--ca-accent)' : 'var(--ca-text)',
+                }}
+                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] rounded border font-mono cursor-pointer hover:opacity-85"
+              >
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M2.5 4h11M2.5 8h11M2.5 12h7.5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <span>
+                  {overviewMeta.currentNumber}/{overviewMeta.totalPages}
+                </span>
+              </button>
+            ) : undefined
+          }
+          rect={
+            mainMaximized
+              ? {
+                  x: VIEWPORT_MARGIN,
+                  y: VIEWPORT_MARGIN,
+                  width: Math.max(MIN_WINDOW_WIDTH, viewport.width - VIEWPORT_MARGIN * 2),
+                  height: Math.max(MIN_WINDOW_HEIGHT, viewport.height - VIEWPORT_MARGIN * 2),
+                }
+              : windows.main.rect
+          }
           viewport={viewport}
           opacity={windows.main.opacity}
           zIndex={zIndexFor('main')}
           subtitle={import.meta.env.DEV ? `Worker: ${workerStatus}` : undefined}
           windowRef={mainWindowRef}
           escapeDismissRef={mainEscapeRef}
-          contentClassName={
-            mainTab === 'overview'
-              ? 'flex-1 min-h-0 flex flex-col overflow-hidden'
-              : 'flex-1 overflow-y-auto p-4'
-          }
+          contentClassName="flex-1 min-h-0 flex flex-col overflow-hidden"
           onFocus={() => focusWindow('main')}
           onClose={() => closeWindow('main')}
-          onRectCommit={(r) => commitWindowRect('main', r)}
-          onResetSize={() => resetWindowSize('main')}
+          onRectCommit={(r) => {
+            setMainMaximized(false);
+            commitWindowRect('main', r);
+          }}
+          onResetSize={() => {
+            setMainMaximized(false);
+            resetWindowSize('main');
+          }}
           onOpacityChange={(val) => changeWindowOpacity('main', val)}
-          headerTabs={
-            <>
-              <nav
-                aria-label="CodeAtlas main tabs"
-                style={{ borderColor: 'var(--ca-border)' }}
-                className="flex items-center gap-1 px-3 pt-2 border-b shrink-0"
-              >
-                {MAIN_TABS.map((tab) => {
-                  const selected = mainTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      onClick={() => setMainTab(tab.id)}
-                      style={{
-                        borderColor: selected ? 'var(--ca-accent)' : 'transparent',
-                        color: selected ? 'var(--ca-accent)' : 'var(--ca-muted)',
-                      }}
-                      className="px-3 py-1.5 text-xs font-medium border-b-2 transition-colors"
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </nav>
-              {mainTab === 'ask' && renderDevStateBar(mainDevState, setMainDevState)}
-            </>
-          }
         >
-          {mainTab === 'overview' ? (
-            <OverviewView
-              repo={repo}
-              theme={theme}
-              escapeDismissRef={mainInnerEscapeRef}
-            />
-          ) : (
-            <TabPlaceholder
-              key={repoLabel}
-              tab={mainTab}
-              repo={repo}
-              state={import.meta.env.DEV ? mainDevState : 'empty'}
-            />
-          )}
+          <OverviewView
+            repo={repo}
+            theme={theme}
+            isMaximized={mainMaximized}
+            onToggleMaximize={() => setMainMaximized((m) => !m)}
+            onHeaderMetaChange={setOverviewMeta}
+            toggleDrawerRef={toggleOverviewDrawerRef}
+            escapeDismissRef={mainInnerEscapeRef}
+          />
         </FloatingWindow>
       )}
 

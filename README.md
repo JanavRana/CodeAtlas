@@ -58,8 +58,8 @@ npm run build
 
 ## Phase 4 overview & DeepWiki reader
 
-- **Progressive loading:** Opens with `read_wiki_structure` to render the TOC immediately, then fetches and renders one split page at a time via `GET_WIKI_PAGE` (backed by IndexedDB cache) while remembering the last viewed page per repository. Includes `forceRefresh` bypass for the 60s unindexed cache and automatic visibility/focus re-checks (throttled to <= 1 / 10s).
-- **Responsive TOC & navigation:** Shows a collapsible **Contents** drawer below `640px` and a persistent left sidebar above `640px`, plus Previous/Next buttons, internal topic/anchor link resolution, Copy Markdown, Open on DeepWiki, and AI attribution notices.
+- **Slim layout & progressive loading:** Opens directly in a single slim title bar (matching the Diagram window, with no tab or Contents rows above the page). Requests `read_wiki_structure` first to populate the TOC immediately, then fetches one split page at a time via `GET_WIKI_PAGE` (backed by IndexedDB cache) while remembering the last viewed page per repository. Includes `forceRefresh` bypass for the 60s unindexed cache and automatic visibility/focus re-checks (throttled to <= 1 / 10s).
+- **Responsive TOC, header & Ask access:** Shows a compact `☰ N/M` Contents drawer toggle in the title bar below `640px` and a persistent left sidebar above `640px`, deduplicates DeepWiki's repeated leading `# Title` heading, includes Copy Markdown / Open on DeepWiki / Maximize actions + AI attribution, and provides a bottom-right floating **Ask** circle that expands into a question bar (placeholder ready for Phase 5).
 - **Security & lazy rendering:** `marked` (with raw HTML disabled) + `DOMPurify` (strict tag/attribute allowlist and `http`/`https`-only links; remote `<img>` tags blocked) and `mermaid` run lazily inside the extension iframe (`diagram-frame.html`) rather than bloating `content.js`. Embedded Mermaid blocks render lazily via `IntersectionObserver` (max 2 concurrent) with a pan/zoom **"View larger"** overlay.
 
 ## GitHub SPA navigation notes
