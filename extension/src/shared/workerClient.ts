@@ -24,12 +24,32 @@ function unwrap<T>(
 }
 
 export const workerClient = {
-  async getStructure(repo: RepoRef): Promise<ProviderResult<WikiTopic[]>> {
-    return unwrap(await sendWorkerMessage({ type: 'GET_STRUCTURE', repo }));
+  async getStructure(
+    repo: RepoRef,
+    options?: { forceRefresh?: boolean }
+  ): Promise<ProviderResult<WikiTopic[]>> {
+    return unwrap(
+      await sendWorkerMessage({
+        type: 'GET_STRUCTURE',
+        repo,
+        ...(options?.forceRefresh ? { forceRefresh: true } : {}),
+      })
+    );
   },
 
-  async getWikiPage(repo: RepoRef, pageIndex: number): Promise<ProviderResult<WikiPageSlice>> {
-    return unwrap(await sendWorkerMessage({ type: 'GET_WIKI_PAGE', repo, pageIndex }));
+  async getWikiPage(
+    repo: RepoRef,
+    pageIndex: number,
+    options?: { forceRefresh?: boolean }
+  ): Promise<ProviderResult<WikiPageSlice>> {
+    return unwrap(
+      await sendWorkerMessage({
+        type: 'GET_WIKI_PAGE',
+        repo,
+        pageIndex,
+        ...(options?.forceRefresh ? { forceRefresh: true } : {}),
+      })
+    );
   },
 
   async getDiagram(

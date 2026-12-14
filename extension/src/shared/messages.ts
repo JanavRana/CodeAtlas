@@ -15,11 +15,13 @@ export type WorkerRequest =
   | {
       type: 'GET_STRUCTURE';
       repo: RepoRef;
+      forceRefresh?: boolean;
     }
   | {
       type: 'GET_WIKI_PAGE';
       repo: RepoRef;
       pageIndex: number;
+      forceRefresh?: boolean;
     }
   | {
       type: 'GET_DIAGRAM';
@@ -65,10 +67,10 @@ export async function sendWorkerMessage(
   request: { type: 'PING'; timestamp: number }
 ): Promise<PongResponse>;
 export async function sendWorkerMessage(
-  request: { type: 'GET_STRUCTURE'; repo: RepoRef }
+  request: { type: 'GET_STRUCTURE'; repo: RepoRef; forceRefresh?: boolean }
 ): Promise<ProviderWorkerResponse<WikiTopic[]>>;
 export async function sendWorkerMessage(
-  request: { type: 'GET_WIKI_PAGE'; repo: RepoRef; pageIndex: number }
+  request: { type: 'GET_WIKI_PAGE'; repo: RepoRef; pageIndex: number; forceRefresh?: boolean }
 ): Promise<ProviderWorkerResponse<WikiPageSlice>>;
 export async function sendWorkerMessage(
   request: { type: 'GET_DIAGRAM'; repo: RepoRef; forceRefresh?: boolean }

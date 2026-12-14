@@ -67,7 +67,10 @@ export class DeepWikiMcpProvider implements WikiProvider {
     return `https://deepwiki.com/${repo.owner}/${repo.repo}`;
   }
 
-  async getStructure(repo: RepoRef): Promise<ProviderResult<WikiTopic[]>> {
+  async getStructure(
+    repo: RepoRef,
+    options?: { forceRefresh?: boolean }
+  ): Promise<ProviderResult<WikiTopic[]>> {
     const repoKey = `${repo.owner}/${repo.repo}`;
     return executeCachedRead({
       repo,
@@ -75,6 +78,7 @@ export class DeepWikiMcpProvider implements WikiProvider {
       singleFlight: this.singleFlight,
       breaker: this.breaker,
       retryOptions: this.retryOptions,
+      forceRefresh: options?.forceRefresh,
       cache: {
         get: () => this.structureCache.get('deepwiki', 'structure', repo),
         setReady: (data) => this.structureCache.setReady('deepwiki', 'structure', repo, data),
@@ -113,7 +117,10 @@ export class DeepWikiMcpProvider implements WikiProvider {
     });
   }
 
-  async getWiki(repo: RepoRef): Promise<ProviderResult<WikiPage[]>> {
+  async getWiki(
+    repo: RepoRef,
+    options?: { forceRefresh?: boolean }
+  ): Promise<ProviderResult<WikiPage[]>> {
     const repoKey = `${repo.owner}/${repo.repo}`;
     return executeCachedRead({
       repo,
@@ -121,6 +128,7 @@ export class DeepWikiMcpProvider implements WikiProvider {
       singleFlight: this.singleFlight,
       breaker: this.breaker,
       retryOptions: this.retryOptions,
+      forceRefresh: options?.forceRefresh,
       cache: {
         get: () => this.wikiCache.get('deepwiki', repo),
         setReady: (data) => this.wikiCache.setReady('deepwiki', repo, data),

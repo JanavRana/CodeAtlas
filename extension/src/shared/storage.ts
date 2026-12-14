@@ -1,3 +1,9 @@
+import type { RepoRef } from './repoParser';
+import {
+  OVERVIEW_PAGES_STORAGE_KEY,
+  getPersistedOverviewPage,
+  updateOverviewPageMap,
+} from '../content/overview/wikiNavigation';
 import {
   DEFAULT_BUTTONS_STATE,
   getDefaultWindowsState,
@@ -59,6 +65,25 @@ export async function saveButtonsState(buttons: ButtonsState): Promise<void> {
 export async function saveWindowsState(windows: WindowsState): Promise<void> {
   try {
     await chrome.storage.local.set({ [V2_WINDOWS_KEY]: windows });
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+export async function loadLastWikiPage(repo: RepoRef): Promise<number> {
+  try {
+    const raw = await chrome.storage.local.get([OVERVIEW_PAGES_STORAGE_KEY]);
+    return getPersistedOverviewPage(raw[OVERVIEW_PAGES_STORAGE_KEY], repo);
+  } catch {
+    return 0;
+  }
+}
+
+export async function saveLastWikiPage(repo: RepoRef, pageIndex: number): Promise<void> {
+  try {
+    const raw = await chrome.storage.local.get([OVERVIEW_PAGES_STORAGE_KEY]);
+    const next = updateOverviewPageMap(raw[OVERVIEW_PAGES_STORAGE_KEY], repo, pageIndex);
+    await chrome.storage.local.set({ [OVERVIEW_PAGES_STORAGE_KEY]: next });
   } catch {
     // Ignore storage write errors
   }

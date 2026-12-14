@@ -31,12 +31,16 @@ async function handleWorkerRequest(message: WorkerRequest): Promise<WorkerRespon
     }
 
     case 'GET_STRUCTURE': {
-      const result = await wikiProvider.getStructure(message.repo);
+      const result = await wikiProvider.getStructure(message.repo, {
+        forceRefresh: message.forceRefresh,
+      });
       return { ok: true, result };
     }
 
     case 'GET_WIKI_PAGE': {
-      const wikiRes = await wikiProvider.getWiki(message.repo);
+      const wikiRes = await wikiProvider.getWiki(message.repo, {
+        forceRefresh: message.forceRefresh,
+      });
       if (wikiRes.status !== 'ready') {
         return { ok: true, result: wikiRes };
       }

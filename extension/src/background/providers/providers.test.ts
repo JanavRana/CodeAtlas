@@ -331,5 +331,95 @@ describe('DeepWikiMcpProvider and GitDiagramMcpProvider', () => {
     expect(stillCached.status).toBe('ready');
     expect(diagramCalls).toBe(2);
   });
+
+  it('forceRefresh on DeepWiki getStructure and getWiki bypasses only negative cache', async () => {
+    let structureCalls = 0;
+    let wikiCalls = 0;
+    let indexedNow = false;
+
+    const fetchMock: typeof fetch = vi.fn(async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as {
+        id?: number;
+        method: string;
+        params?: { name?: string };
+      };
+      if (body.method === 'initialize') return makeRpcResponse(body.id, {});
+      if (body.method === 'notifications/initialized') return new Response('', { status: 202 });
+      if (body.method === 'tools/list') {
+        return makeRpcResponse(body.id, {
+          tools: [
+            {
+              name: 'read_wiki_structure',
+              inputSchema: { properties: { repoName: { type: 'string' } }, required: ['repoName'] },
+            },
+            {
+              name: 'read_wiki_contents',
+              inputSchema: { properties: { repoName: { type: 'string' } }, required: ['repoName'] },
+            },
+          ],
+        });
+      }
+      if (body.params?.name === 'read_wiki_structure') {
+        structureCalls += 1;
+        if (!indexedNow) {
+          return makeRpcResponse(body.id, {
+            content: [{ type: 'text', text: 'Error fetching wiki: Repository not found.' }],
+            isError: true,
+          });
+        }
+        return makeRpcResponse(body.id, {
+          structuredContent: { result: '- 1 Overview\n  - 1.1 Details' },
+          isError: false,
+        });
+      }
+      wikiCalls += 1;
+      if (!indexedNow) {
+        return makeRpcResponse(body.id, {
+          content: [{ type: 'text', text: 'Error fetching wiki: Repository not found.' }],
+          isError: true,
+        });
+      }
+      return makeRpcResponse(body.id, {
+        structuredContent: { result: '# Page: Overview\n\nHi\n\n# Page: Details\n\nMore' },
+        isError: false,
+      });
+    });
+
+    const provider = new DeepWikiMcpProvider({
+      client: new McpClient({ endpoint: 'https://mcp.deepwiki.com/mcp', fetchImpl: fetchMock }),
+      structureCache: new StorageCache<WikiTopic[]>({ storage, now: () => nowMs }),
+      wikiCache,
+      now: () => nowMs,
+    });
+
+    const repo = { owner: 'sindresorhus', repo: 'is-odd' };
+
+    expect((await provider.getStructure(repo)).status).toBe('not_available');
+    expect((await provider.getWiki(repo)).status).toBe('not_available');
+    expect(structureCalls).toBe(1);
+    expect(wikiCalls).toBe(1);
+
+    // 15s later (inside 60s negative TTL), normal read hits negative cache
+    nowMs += 15_000;
+    indexedNow = true;
+    expect((await provider.getStructure(repo)).status).toBe('not_available');
+    expect((await provider.getWiki(repo)).status).toBe('not_available');
+    expect(structureCalls).toBe(1);
+    expect(wikiCalls).toBe(1);
+
+    // forceRefresh bypasses negative cache -> ready
+    const freshStruct = await provider.getStructure(repo, { forceRefresh: true });
+    const freshWiki = await provider.getWiki(repo, { forceRefresh: true });
+    expect(freshStruct.status).toBe('ready');
+    expect(freshWiki.status).toBe('ready');
+    expect(structureCalls).toBe(2);
+    expect(wikiCalls).toBe(2);
+
+    // forceRefresh keeps fresh positive ready cache
+    await provider.getStructure(repo, { forceRefresh: true });
+    await provider.getWiki(repo, { forceRefresh: true });
+    expect(structureCalls).toBe(2);
+    expect(wikiCalls).toBe(2);
+  });
 });
 

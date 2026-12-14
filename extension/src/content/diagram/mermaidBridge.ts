@@ -1,3 +1,6 @@
+import type { WikiTopic } from '../../shared/types';
+import type { RenderedMarkdownResult } from '../overview/markdownRenderer';
+
 let framePromise: Promise<{
   iframe: HTMLIFrameElement;
   extOrigin: string;
@@ -55,51 +58,80 @@ function ensureRenderFrame(): Promise<{ iframe: HTMLIFrameElement; extOrigin: st
   return framePromise;
 }
 
-export async function renderMermaidViaFrame(
-  source: string,
-  theme: 'default' | 'dark',
-  timeoutMs: number = 15_000
-): Promise<string> {
+async function postToRenderFrame<T>(
+  requestPayload: Record<string, unknown>,
+  responseType: string,
+  timeoutMs: number,
+  timeoutMessage: string,
+  fallbackError: string,
+  extractResult: (msg: Record<string, unknown>) => T | undefined
+): Promise<T> {
   const { iframe, extOrigin } = await ensureRenderFrame();
   const requestId = nextRequestId++;
 
-  return new Promise<string>((resolve, reject) => {
+  return new Promise<T>((resolve, reject) => {
     const timer = window.setTimeout(() => {
       window.removeEventListener('message', onMessage);
-      reject(new Error('Diagram rendering timed out.'));
+      reject(new Error(timeoutMessage));
     }, timeoutMs);
 
     const onMessage = (ev: MessageEvent) => {
       if (ev.origin !== extOrigin || ev.source !== iframe.contentWindow) return;
-      const msg = ev.data as {
-        type?: string;
-        requestId?: number;
-        ok?: boolean;
-        svg?: string;
-        error?: string;
-      };
-      if (!msg || msg.type !== 'RENDER_RESULT' || msg.requestId !== requestId) return;
+      const msg = ev.data as Record<string, unknown> | undefined;
+      if (!msg || msg.type !== responseType || msg.requestId !== requestId) return;
 
       window.removeEventListener('message', onMessage);
       window.clearTimeout(timer);
 
-      if (msg.ok && typeof msg.svg === 'string') {
-        resolve(msg.svg);
+      const extracted = msg.ok ? extractResult(msg) : undefined;
+      if (extracted !== undefined) {
+        resolve(extracted);
       } else {
-        reject(new Error(msg.error || 'Mermaid failed to render this diagram.'));
+        reject(new Error(typeof msg.error === 'string' ? msg.error : fallbackError));
       }
     };
 
     window.addEventListener('message', onMessage);
     iframe.contentWindow?.postMessage(
       {
-        type: 'RENDER_MERMAID',
+        ...requestPayload,
         requestId,
-        source,
-        theme,
       },
       extOrigin
     );
   });
+}
+
+export async function renderMermaidViaFrame(
+  source: string,
+  theme: 'default' | 'dark',
+  timeoutMs: number = 15_000
+): Promise<string> {
+  return postToRenderFrame<string>(
+    { type: 'RENDER_MERMAID', source, theme },
+    'RENDER_RESULT',
+    timeoutMs,
+    'Diagram rendering timed out.',
+    'Mermaid failed to render this diagram.',
+    (msg) => (typeof msg.svg === 'string' ? msg.svg : undefined)
+  );
+}
+
+export async function renderMarkdownViaFrame(
+  markdown: string,
+  topics: readonly WikiTopic[],
+  timeoutMs: number = 15_000
+): Promise<RenderedMarkdownResult> {
+  return postToRenderFrame<RenderedMarkdownResult>(
+    { type: 'RENDER_MARKDOWN', markdown, topics },
+    'RENDER_MARKDOWN_RESULT',
+    timeoutMs,
+    'Markdown rendering timed out.',
+    'Failed to render wiki Markdown.',
+    (msg) =>
+      msg.result && typeof msg.result === 'object'
+        ? (msg.result as RenderedMarkdownResult)
+        : undefined
+  );
 }
 

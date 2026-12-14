@@ -31,6 +31,7 @@ import {
   type MainTab,
   type PlaceholderState,
 } from './components/TabPlaceholder';
+import { OverviewView } from './overview/OverviewView';
 import type { ThemeMode } from './theme';
 
 interface AppProps {
@@ -94,6 +95,7 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
   const mainWindowRef = useRef<HTMLElement>(null);
   const diagramWindowRef = useRef<HTMLElement>(null);
   const mainEscapeRef = useRef<(() => boolean) | null>(null);
+  const mainInnerEscapeRef = useRef<(() => boolean) | null>(null);
   const diagramEscapeRef = useRef<(() => boolean) | null>(null);
   const diagramInnerEscapeRef = useRef<(() => boolean) | null>(null);
 
@@ -171,7 +173,10 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
       }
 
       if (!targetToClose) return;
-      if (targetToClose === 'main' && mainEscapeRef.current?.()) return;
+      if (targetToClose === 'main') {
+        if (mainEscapeRef.current?.()) return;
+        if (mainTab === 'overview' && mainInnerEscapeRef.current?.()) return;
+      }
       if (targetToClose === 'diagram') {
         if (diagramEscapeRef.current?.()) return;
         if (diagramInnerEscapeRef.current?.()) return;
@@ -355,6 +360,11 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
           subtitle={import.meta.env.DEV ? `Worker: ${workerStatus}` : undefined}
           windowRef={mainWindowRef}
           escapeDismissRef={mainEscapeRef}
+          contentClassName={
+            mainTab === 'overview'
+              ? 'flex-1 min-h-0 flex flex-col overflow-hidden'
+              : 'flex-1 overflow-y-auto p-4'
+          }
           onFocus={() => focusWindow('main')}
           onClose={() => closeWindow('main')}
           onRectCommit={(r) => commitWindowRect('main', r)}
@@ -365,7 +375,7 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
               <nav
                 aria-label="CodeAtlas main tabs"
                 style={{ borderColor: 'var(--ca-border)' }}
-                className="flex items-center gap-1 px-3 pt-2 border-b"
+                className="flex items-center gap-1 px-3 pt-2 border-b shrink-0"
               >
                 {MAIN_TABS.map((tab) => {
                   const selected = mainTab === tab.id;
@@ -387,16 +397,24 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
                   );
                 })}
               </nav>
-              {renderDevStateBar(mainDevState, setMainDevState)}
+              {mainTab === 'ask' && renderDevStateBar(mainDevState, setMainDevState)}
             </>
           }
         >
-          <TabPlaceholder
-            key={repoLabel}
-            tab={mainTab}
-            repo={repo}
-            state={import.meta.env.DEV ? mainDevState : 'empty'}
-          />
+          {mainTab === 'overview' ? (
+            <OverviewView
+              repo={repo}
+              theme={theme}
+              escapeDismissRef={mainInnerEscapeRef}
+            />
+          ) : (
+            <TabPlaceholder
+              key={repoLabel}
+              tab={mainTab}
+              repo={repo}
+              state={import.meta.env.DEV ? mainDevState : 'empty'}
+            />
+          )}
         </FloatingWindow>
       )}
 

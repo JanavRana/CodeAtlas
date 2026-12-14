@@ -8,8 +8,14 @@ import type {
 } from '../../shared/types';
 
 export interface WikiProvider {
-  getStructure(repo: RepoRef): Promise<ProviderResult<WikiTopic[]>>;
-  getWiki(repo: RepoRef): Promise<ProviderResult<WikiPage[]>>;
+  getStructure(
+    repo: RepoRef,
+    options?: { forceRefresh?: boolean }
+  ): Promise<ProviderResult<WikiTopic[]>>;
+  getWiki(
+    repo: RepoRef,
+    options?: { forceRefresh?: boolean }
+  ): Promise<ProviderResult<WikiPage[]>>;
   ask(repo: RepoRef, question: string): Promise<ProviderResult<WikiAnswer>>;
 }
 

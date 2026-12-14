@@ -56,6 +56,12 @@ npm run build
   - **Hovering** a node highlights it alongside its direct incoming/outgoing edges and immediate neighbor nodes, dims unrelated elements, and displays floating labels on the highlighted edges.
   - **Clicking** a node (or pressing `Tab` then `Enter`) pins the full upstream/downstream BFS path and opens a compact node card with its title, repository path, and **Open on GitHub** link. Clicking empty canvas or pressing `Escape` clears the pin.
 
+## Phase 4 overview & DeepWiki reader
+
+- **Progressive loading:** Opens with `read_wiki_structure` to render the TOC immediately, then fetches and renders one split page at a time via `GET_WIKI_PAGE` (backed by IndexedDB cache) while remembering the last viewed page per repository. Includes `forceRefresh` bypass for the 60s unindexed cache and automatic visibility/focus re-checks (throttled to <= 1 / 10s).
+- **Responsive TOC & navigation:** Shows a collapsible **Contents** drawer below `640px` and a persistent left sidebar above `640px`, plus Previous/Next buttons, internal topic/anchor link resolution, Copy Markdown, Open on DeepWiki, and AI attribution notices.
+- **Security & lazy rendering:** `marked` (with raw HTML disabled) + `DOMPurify` (strict tag/attribute allowlist and `http`/`https`-only links; remote `<img>` tags blocked) and `mermaid` run lazily inside the extension iframe (`diagram-frame.html`) rather than bloating `content.js`. Embedded Mermaid blocks render lazily via `IntersectionObserver` (max 2 concurrent) with a pan/zoom **"View larger"** overlay.
+
 ## GitHub SPA navigation notes
 
 GitHub transitions between pages without full document reloads. `src/content/navigation.ts` listens for:
