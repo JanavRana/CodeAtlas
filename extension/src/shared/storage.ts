@@ -1,5 +1,12 @@
 import type { RepoRef } from './repoParser';
 import {
+  ASK_HISTORY_STORAGE_KEY,
+  normalizePersistedAskHistory,
+  updatePersistedAskHistoryMap,
+  type AskHistoryEntry,
+  type PersistedAskHistoryMap,
+} from '../content/ask/askModel';
+import {
   OVERVIEW_PAGES_STORAGE_KEY,
   getPersistedOverviewPage,
   updateOverviewPageMap,
@@ -84,6 +91,28 @@ export async function saveLastWikiPage(repo: RepoRef, pageIndex: number): Promis
     const raw = await chrome.storage.local.get([OVERVIEW_PAGES_STORAGE_KEY]);
     const next = updateOverviewPageMap(raw[OVERVIEW_PAGES_STORAGE_KEY], repo, pageIndex);
     await chrome.storage.local.set({ [OVERVIEW_PAGES_STORAGE_KEY]: next });
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+export async function loadPersistedAskHistory(): Promise<PersistedAskHistoryMap> {
+  try {
+    const raw = await chrome.storage.local.get([ASK_HISTORY_STORAGE_KEY]);
+    return normalizePersistedAskHistory(raw[ASK_HISTORY_STORAGE_KEY]);
+  } catch {
+    return {};
+  }
+}
+
+export async function savePersistedAskHistoryForRepo(
+  repo: RepoRef,
+  entries: readonly AskHistoryEntry[]
+): Promise<void> {
+  try {
+    const raw = await chrome.storage.local.get([ASK_HISTORY_STORAGE_KEY]);
+    const next = updatePersistedAskHistoryMap(raw[ASK_HISTORY_STORAGE_KEY], repo, entries);
+    await chrome.storage.local.set({ [ASK_HISTORY_STORAGE_KEY]: next });
   } catch {
     // Ignore storage write errors
   }

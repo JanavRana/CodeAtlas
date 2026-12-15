@@ -64,7 +64,7 @@ npm run build
 
 ## Phase 5 Ask Q&A
 
-- **Ask panel & session history:** Opening the bottom-right Ask circle expands a full Q&A panel inside the Overview window. Conversations and unsent textarea drafts stay in memory per repository while the GitHub tab stays open (switching between Overview/Ask, navigating repos, or closing/reopening the window preserves them; reloading the page clears them). Includes a **Clear** button, starter question chips, smart auto-scroll, growing textarea (`Enter` submits, `Shift+Enter` inserts newline, `2000`-char limit with counter, `1s` submission cooldown, single in-flight lock, and **Cancel** / **Retry**).
+- **Ask panel & 24h Q&A cache:** Opening the bottom-right Ask circle expands a full Q&A panel inside the Overview window. Q&A responses are cached locally in `chrome.storage.local` per repository for 24 hours (surviving page reloads; **Clear** deletes the persisted entries immediately), while unsent textarea drafts stay in memory for the active session. Includes starter question chips, smart auto-scroll, growing textarea (`Enter` submits, `Shift+Enter` inserts newline, `2000`-char limit with counter, `1s` submission cooldown, single in-flight lock, and **Cancel** / **Retry**).
 - **Gated indexing & verified file links:** Checks indexing via `read_wiki_structure` (disables input when `not_available` with DeepWiki link and `forceRefresh` **Check again**). Backticked repository paths in answers linkify to `https://github.com/{owner}/{repo}/blob/HEAD/{path}` **only** if present in the cached wiki's `sources` set (and appear under **"Files mentioned"** with an expander); unverified paths remain plain code.
 - **Sanitized rendering & attribution:** Answers reuse the sandboxed `marked` + `DOMPurify` iframe renderer and lazy Mermaid viewer, with per-answer **Copy Markdown** and validated `https://deepwiki.com/search/...` external links.
 
@@ -76,8 +76,8 @@ npm run build
   - Opening the Architecture Diagram sends `{owner}/{repo}` to **GitDiagram MCP** (`https://gitdiagram.com/mcp`).
 - **What stays local & what is never stored:**
   - No GitHub private tokens, source code files, browsing history on other sites, or analytics leave the browser.
-  - Repository diagrams, topic outlines, and split wiki pages are cached locally in `chrome.storage.local` and `IndexedDB` (24-hour TTL; cleared on uninstall or browser site-data reset).
-  - **Q&A questions and answers are strictly session-only in memory**—never written to `chrome.storage`, `IndexedDB`, or logs.
+  - Repository diagrams, topic outlines, split wiki pages, and Q&A history are cached locally in your browser (`chrome.storage.local` and `IndexedDB`) with a 24-hour TTL (`Clear` removes Q&A entries immediately; uninstalling or clearing browser site data removes all caches).
+  - Unsent textarea drafts live strictly in memory for the current page session and are never logged.
 
 ## GitHub SPA navigation notes
 

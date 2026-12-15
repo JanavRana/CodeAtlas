@@ -893,7 +893,7 @@ export function AskView({
         </form>
 
         <p className="text-[10.5px] leading-snug px-0.5" style={{ color: 'var(--ca-muted)' }}>
-          Questions are sent to DeepWiki (Cognition). Nothing is stored by CodeAtlas.{' '}
+          Questions are sent to DeepWiki (Cognition); Q&amp;A history is cached locally for 24h (Clear deletes it).{' '}
           <a
             href={PRIVACY_README_URL}
             target="_blank"

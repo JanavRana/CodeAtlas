@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { normalizeWikiContents } from '../../background/normalizers/deepwikiNormalizer';
 import {
+  ASK_CACHE_TTL_MS,
   MAX_QUESTION_LENGTH,
   askSessionReducer,
   buildKnownFileSet,
@@ -13,6 +14,8 @@ import {
   getRepoSession,
   isAllowedDeepWikiSearchUrl,
   linkifyKnownBacktickPaths,
+  normalizePersistedAskHistory,
+  updatePersistedAskHistoryMap,
   validateQuestionInput,
 } from './askModel';
 
@@ -189,6 +192,57 @@ describe('askModel', () => {
     expect(formatAskError({ code: 'SchemaMismatch', message: 'bad shape' })).toContain('unexpected');
     expect(formatAskError({ code: 'InvalidRepo', message: 'bad repo' })).toContain('valid GitHub');
     expect(formatAskError({ code: 'Unknown', message: 'Error stack...' })).not.toContain('Error stack');
+  });
+
+  it('persists Ask responses with a 24h TTL, prunes expired items, and clears cleanly', () => {
+    const react = { owner: 'Facebook', repo: 'React' };
+    const now = 1_700_000_000_000;
+    const freshEntry = {
+      id: 'e1',
+      question: 'How does hooks work?',
+      answerMarkdown: 'Hooks live in fiber.',
+      mentionedFiles: [],
+      createdAt: now - 1000,
+    };
+    const expiredEntry = {
+      id: 'e0',
+      question: 'Old question',
+      answerMarkdown: 'Old answer',
+      mentionedFiles: [],
+      createdAt: now - ASK_CACHE_TTL_MS - 1000,
+    };
+
+    const updated = updatePersistedAskHistoryMap(
+      {},
+      react,
+      [expiredEntry, freshEntry],
+      now
+    );
+    expect(updated['facebook/react']?.entries.map((e) => e.id)).toEqual(['e1']);
+
+    // Still present at 23h59m
+    const beforeExpiry = normalizePersistedAskHistory(
+      updated,
+      now + ASK_CACHE_TTL_MS - 5000
+    );
+    expect(beforeExpiry['facebook/react']?.entries).toHaveLength(1);
+
+    // Expired after 24h
+    const afterExpiry = normalizePersistedAskHistory(
+      updated,
+      now + ASK_CACHE_TTL_MS + 1000
+    );
+    expect(afterExpiry['facebook/react']).toBeUndefined();
+
+    // Hydrates cleanly while preserving unsent drafts
+    let state = askSessionReducer({}, { type: 'SET_DRAFT', repo: react, draft: 'WIP draft' });
+    state = askSessionReducer(state, { type: 'HYDRATE_SESSIONS', stored: beforeExpiry });
+    expect(getRepoSession(state, react).entries).toHaveLength(1);
+    expect(getRepoSession(state, react).draft).toBe('WIP draft');
+
+    // Clearing repo empties persisted entries
+    const clearedMap = updatePersistedAskHistoryMap(updated, react, [], now);
+    expect(clearedMap['facebook/react']).toBeUndefined();
   });
 });
 

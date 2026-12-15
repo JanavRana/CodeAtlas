@@ -2,8 +2,10 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import { sendWorkerMessage } from '../shared/messages';
 import type { RepoRef } from '../shared/repoParser';
 import {
+  loadPersistedAskHistory,
   loadPersistedUiState,
   saveButtonsState,
+  savePersistedAskHistoryForRepo,
   saveWindowsState,
 } from '../shared/storage';
 import {
@@ -104,8 +106,9 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
     let cancelled = false;
     const initialVp = getViewportSize();
     void (async () => {
-      const [persisted, pingRes] = await Promise.all([
+      const [persisted, persistedAsk, pingRes] = await Promise.all([
         loadPersistedUiState(initialVp),
+        loadPersistedAskHistory(),
         import.meta.env.DEV
           ? sendWorkerMessage({ type: 'PING', timestamp: Date.now() })
           : Promise.resolve(null),
@@ -113,6 +116,7 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
       if (cancelled) return;
       setButtons(persisted.buttons);
       setWindows(persisted.windows);
+      dispatchAskSession({ type: 'HYDRATE_SESSIONS', stored: persistedAsk });
       if (pingRes) {
         setWorkerStatus(
           pingRes.ok ? `pong (v${pingRes.version})` : `error (${pingRes.error})`
@@ -397,12 +401,15 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
             onAskDraftChange={(draft) =>
               dispatchAskSession({ type: 'SET_DRAFT', repo, draft })
             }
-            onAskAddEntry={(entry) =>
-              dispatchAskSession({ type: 'ADD_ENTRY', repo, entry })
-            }
-            onAskClearHistory={() =>
-              dispatchAskSession({ type: 'CLEAR_REPO', repo })
-            }
+            onAskAddEntry={(entry) => {
+              const current = getRepoSession(askSessions, repo).entries;
+              dispatchAskSession({ type: 'ADD_ENTRY', repo, entry });
+              void savePersistedAskHistoryForRepo(repo, [...current, entry]);
+            }}
+            onAskClearHistory={() => {
+              dispatchAskSession({ type: 'CLEAR_REPO', repo });
+              void savePersistedAskHistoryForRepo(repo, []);
+            }}
           />
         </FloatingWindow>
       )}
