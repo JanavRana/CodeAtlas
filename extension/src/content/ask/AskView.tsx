@@ -347,6 +347,7 @@ export function AskView({
   const [failedAttempt, setFailedAttempt] = useState<{
     question: string;
     error: ProviderError;
+    actionUrl?: string;
   } | null>(null);
   const [validationHint, setValidationHint] = useState<string | null>(null);
   const [lightboxSvg, setLightboxSvg] = useState<string | null>(null);
@@ -489,8 +490,21 @@ export function AskView({
     }
 
     if (res.status === 'not_available') {
+      setFailedAttempt({
+        question,
+        error: {
+          code: 'Unavailable',
+          message:
+            res.reason ||
+            `DeepWiki has not indexed ${repo.owner}/${repo.repo} for Q&A yet.`,
+        },
+        actionUrl: res.actionUrl,
+      });
+      if (fromInput && !draftRef.current.trim()) {
+        onDraftChange(question);
+      }
       onRefreshStructure(true);
-      setLiveAnnouncement('Repository is not indexed on DeepWiki.');
+      setLiveAnnouncement('Repository is not indexed for Q&A on DeepWiki.');
       return;
     }
 
@@ -770,20 +784,43 @@ export function AskView({
                 }}
               >
                 <p className="font-semibold" style={{ color: 'var(--ca-danger)' }}>
-                  Could not answer question
+                  {failedAttempt.actionUrl
+                    ? 'DeepWiki could not answer for this repository'
+                    : 'Could not answer question'}
                 </p>
-                <p style={{ color: 'var(--ca-muted)' }}>{formatAskError(failedAttempt.error)}</p>
-                <button
-                  type="button"
-                  onClick={() => void submitQuestion(failedAttempt.question, false)}
-                  style={{
-                    backgroundColor: 'var(--ca-accent-fill)',
-                    color: 'var(--ca-accent-fg)',
-                  }}
-                  className="px-3 py-1 rounded font-medium cursor-pointer"
-                >
-                  Retry
-                </button>
+                <p style={{ color: 'var(--ca-muted)' }}>
+                  {failedAttempt.actionUrl
+                    ? failedAttempt.error.message
+                    : formatAskError(failedAttempt.error)}
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  {failedAttempt.actionUrl && (
+                    <a
+                      href={failedAttempt.actionUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        borderColor: 'var(--ca-border)',
+                        backgroundColor: 'var(--ca-surface-solid)',
+                        color: 'var(--ca-text)',
+                      }}
+                      className="px-3 py-1 rounded border font-medium hover:opacity-90"
+                    >
+                      Open on deepwiki.com
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void submitQuestion(failedAttempt.question, false)}
+                    style={{
+                      backgroundColor: 'var(--ca-accent-fill)',
+                      color: 'var(--ca-accent-fg)',
+                    }}
+                    className="px-3 py-1 rounded font-medium cursor-pointer"
+                  >
+                    Retry
+                  </button>
+                </div>
               </div>
             )}
           </>
