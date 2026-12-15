@@ -89,6 +89,21 @@ async function handleWorkerRequest(message: WorkerRequest): Promise<WorkerRespon
       return { ok: true, result };
     }
 
+    case 'GET_WIKI_KNOWN_FILES': {
+      // Read-only cache lookup for known repo paths (never triggers a network call).
+      const cached = await wikiIdbCache.get('deepwiki', message.repo);
+      if (cached.state !== 'miss' && cached.entry.kind === 'ready') {
+        const seen = new Set<string>();
+        for (const page of cached.entry.data) {
+          for (const source of page.sources) {
+            if (source.path) seen.add(source.path);
+          }
+        }
+        return { ok: true, paths: Array.from(seen) };
+      }
+      return { ok: true, paths: [] };
+    }
+
     default:
       return { ok: false, error: 'Unsupported message type' };
   }

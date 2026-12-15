@@ -11,6 +11,8 @@ import type {
   WikiTopic,
 } from '../../shared/types';
 import { workerClient } from '../../shared/workerClient';
+import { AskView } from '../ask/AskView';
+import type { AskHistoryEntry, AskRepoSession } from '../ask/askModel';
 import { renderMarkdownViaFrame } from '../diagram/mermaidBridge';
 import type { ThemeMode } from '../theme';
 import type { RenderedMarkdownResult } from './markdownRenderer';
@@ -37,6 +39,12 @@ interface OverviewViewProps {
   onHeaderMetaChange?: (meta: OverviewHeaderMeta) => void;
   toggleDrawerRef?: MutableRefObject<(() => void) | null>;
   escapeDismissRef?: MutableRefObject<(() => boolean) | null>;
+  askOpen: boolean;
+  onAskOpenChange: (open: boolean) => void;
+  askSession: AskRepoSession;
+  onAskDraftChange: (draft: string) => void;
+  onAskAddEntry: (entry: AskHistoryEntry) => void;
+  onAskClearHistory: () => void;
 }
 
 const AUTO_CHECK_THROTTLE_MS = 10_000;
@@ -139,6 +147,12 @@ export function OverviewView({
   onHeaderMetaChange,
   toggleDrawerRef,
   escapeDismissRef,
+  askOpen,
+  onAskOpenChange,
+  askSession,
+  onAskDraftChange,
+  onAskAddEntry,
+  onAskClearHistory,
 }: OverviewViewProps) {
   const [structureRes, setStructureRes] = useState<ProviderResult<WikiTopic[]> | null>(null);
   const [structureLoading, setStructureLoading] = useState<boolean>(true);
@@ -149,9 +163,6 @@ export function OverviewView({
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [copiedMarkdown, setCopiedMarkdown] = useState<boolean>(false);
   const [lightboxSvg, setLightboxSvg] = useState<string | null>(null);
-  const [askOpen, setAskOpen] = useState<boolean>(false);
-  const [askDraft, setAskDraft] = useState<string>('');
-  const [askSubmittedNotice, setAskSubmittedNotice] = useState<boolean>(false);
   const [renderedPage, setRenderedPage] = useState<RenderedMarkdownResult | null>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
   const [mermaidSlots, setMermaidSlots] = useState<Array<{ idx: number; el: HTMLElement }>>([]);
@@ -159,6 +170,7 @@ export function OverviewView({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const scrollRootRef = useRef<HTMLDivElement | null>(null);
   const proseRef = useRef<HTMLDivElement | null>(null);
+  const askEscapeRef = useRef<(() => boolean) | null>(null);
   const structSeqRef = useRef<number>(0);
   const pageSeqRef = useRef<number>(0);
   const lastAutoCheckRef = useRef<number>(0);
@@ -211,9 +223,6 @@ export function OverviewView({
     setPageRes(null);
     setDrawerOpen(false);
     setLightboxSvg(null);
-    setAskOpen(false);
-    setAskDraft('');
-    setAskSubmittedNotice(false);
     setActivePageIndex(0);
     void loadRepoOverview(false);
   }, [loadRepoOverview]);
@@ -252,11 +261,12 @@ export function OverviewView({
     };
   }, [structureLoading, structureRes?.status, loadRepoOverview]);
 
-  // Escape order: close Ask bar first, then Lightbox, then mobile Contents drawer, before window closes
+  // Escape order: close Ask panel (or its lightbox) first, then Overview lightbox, then mobile Contents drawer, before window closes
   if (escapeDismissRef) {
     escapeDismissRef.current = () => {
       if (askOpen) {
-        setAskOpen(false);
+        if (askEscapeRef.current?.()) return true;
+        onAskOpenChange(false);
         return true;
       }
       if (lightboxSvg !== null) {
@@ -881,14 +891,14 @@ export function OverviewView({
         </div>
       </div>
 
-      {/* Bottom-right Ask floating circle / expanding question bar (wired in Phase 5) */}
+      {/* Bottom-right Ask floating circle / full Ask panel */}
       {!askOpen ? (
         <button
           type="button"
-          onClick={() => setAskOpen(true)}
+          onClick={() => onAskOpenChange(true)}
           aria-label={`Ask about ${repo.owner}/${repo.repo}`}
           aria-expanded={false}
-          title="Ask a question (Phase 5)"
+          title={`Ask about ${repo.owner}/${repo.repo}`}
           style={{
             backgroundColor: 'var(--ca-accent-fill)',
             color: 'var(--ca-accent-fg)',
@@ -912,69 +922,19 @@ export function OverviewView({
           </svg>
         </button>
       ) : (
-        <div
-          role="dialog"
-          aria-label={`Ask about ${repo.owner}/${repo.repo}`}
-          style={{
-            backgroundColor: 'var(--ca-surface-solid)',
-            borderColor: 'var(--ca-border)',
-            color: 'var(--ca-text)',
-          }}
-          className="absolute left-4 right-6 bottom-4 z-20 rounded-xl border shadow-2xl p-2.5"
-        >
-          <form
-            className="flex items-center gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!askDraft.trim()) return;
-              setAskSubmittedNotice(true);
-            }}
-          >
-            <input
-              type="text"
-              autoFocus
-              value={askDraft}
-              onChange={(e) => {
-                setAskDraft(e.target.value);
-                if (askSubmittedNotice) setAskSubmittedNotice(false);
-              }}
-              placeholder={`Ask about ${repo.owner}/${repo.repo}…`}
-              aria-label="Ask a question about this repository"
-              style={{
-                borderColor: 'var(--ca-border)',
-                backgroundColor: 'var(--ca-surface-subtle)',
-                color: 'var(--ca-text)',
-              }}
-              className="flex-1 min-w-0 px-3 py-1.5 text-xs rounded-md border focus:outline-none focus:ring-2"
-            />
-            <button
-              type="submit"
-              disabled={!askDraft.trim()}
-              style={{
-                backgroundColor: 'var(--ca-accent-fill)',
-                color: 'var(--ca-accent-fg)',
-              }}
-              className="px-3 py-1.5 text-xs font-medium rounded-md disabled:opacity-50 cursor-pointer shrink-0"
-            >
-              Ask
-            </button>
-            <button
-              type="button"
-              onClick={() => setAskOpen(false)}
-              aria-label="Close Ask bar"
-              title="Close (Esc)"
-              style={{ color: 'var(--ca-muted)' }}
-              className="px-1.5 py-1 text-xs rounded hover:opacity-80 cursor-pointer shrink-0"
-            >
-              ✕
-            </button>
-          </form>
-          {askSubmittedNotice && (
-            <p className="text-[11px] mt-1.5 px-0.5" style={{ color: 'var(--ca-muted)' }}>
-              Q&amp;A answers will be enabled in Phase 5.
-            </p>
-          )}
-        </div>
+        <AskView
+          repo={repo}
+          theme={theme}
+          structureRes={structureRes}
+          structureLoading={structureLoading}
+          onRefreshStructure={(forceRefresh) => void loadRepoOverview(forceRefresh)}
+          session={askSession}
+          onDraftChange={onAskDraftChange}
+          onAddEntry={onAskAddEntry}
+          onClearHistory={onAskClearHistory}
+          onClosePanel={() => onAskOpenChange(false)}
+          escapeDismissRef={askEscapeRef}
+        />
       )}
 
       {/* Expanded Pan/Zoom Mermaid Overlay */}

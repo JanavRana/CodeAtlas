@@ -12,6 +12,7 @@ import {
   renderSafeWikiMarkdown,
   stripDuplicateLeadingHeading,
 } from './markdownRenderer';
+import { buildKnownFileSet, linkifyKnownBacktickPaths } from '../ask/askModel';
 
 const FIXTURE_DIR = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -265,5 +266,44 @@ describe('markdownRenderer security and rendering', () => {
     expect(advancedIdx).toBeGreaterThan(firstBodyIdx);
     expect(finalIdx).toBeGreaterThan(advancedIdx);
     expect(relevantIdx).toBeGreaterThan(finalIdx);
+  });
+
+  it('sanitizes hostile Q&A answers safely after path linkification', () => {
+    const repo = { owner: 'facebook', repo: 'react' };
+    const known = buildKnownFileSet(['packages/react/index.js']);
+    const hostileAnswer = [
+      'Check `packages/react/index.js` and `unknown/file.js`.',
+      '',
+      '<script>alert(1)</script>',
+      '',
+      '<img src="https://evil.com/leak.png" onerror="alert(2)">',
+      '',
+      '<iframe src="https://evil.com/embed"></iframe>',
+      '',
+      '[evil](javascript:alert(3)) and ![leak](https://evil.com/img.png)',
+    ].join('\n');
+
+    const linkified = linkifyKnownBacktickPaths(hostileAnswer, repo, known);
+    const { html } = renderSafeWikiMarkdown(linkified, []);
+
+    const box = document.createElement('div');
+    box.innerHTML = html;
+
+    expect(box.querySelector('script')).toBeNull();
+    expect(box.querySelector('img')).toBeNull();
+    expect(box.querySelector('iframe')).toBeNull();
+    const links = Array.from(box.querySelectorAll('a'));
+    expect(
+      links.some(
+        (a) =>
+          a.getAttribute('href') ===
+          'https://github.com/facebook/react/blob/HEAD/packages/react/index.js'
+      )
+    ).toBe(true);
+    for (const a of links) {
+      expect(a.getAttribute('href')).toMatch(/^https?:\/\//i);
+      expect(a.getAttribute('rel')).toBe('noopener noreferrer');
+    }
+    expect(html).not.toContain('javascript:');
   });
 });

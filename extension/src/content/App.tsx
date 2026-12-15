@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { sendWorkerMessage } from '../shared/messages';
 import type { RepoRef } from '../shared/repoParser';
 import {
@@ -23,6 +23,10 @@ import {
   type WindowRect,
   type WindowsState,
 } from '../shared/windowLayout';
+import {
+  askSessionReducer,
+  getRepoSession,
+} from './ask/askModel';
 import { DiagramView } from './components/DiagramView';
 import { FloatingButton } from './components/FloatingButton';
 import { FloatingWindow } from './components/FloatingWindow';
@@ -76,6 +80,9 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
   const [zOrder, setZOrder] = useState<WindowId[]>(['diagram', 'main']);
   const [workerStatus, setWorkerStatus] = useState<string>('checking...');
   const [mainMaximized, setMainMaximized] = useState<boolean>(false);
+  const [askOpen, setAskOpen] = useState<boolean>(false);
+  // Session-only in-memory Q&A store per repo (never persisted to storage; cleared on page reload)
+  const [askSessions, dispatchAskSession] = useReducer(askSessionReducer, {});
   const [overviewMeta, setOverviewMeta] = useState<OverviewHeaderMeta>({
     showDrawerToggle: false,
     currentNumber: 0,
@@ -350,11 +357,11 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
           rect={
             mainMaximized
               ? {
-                  x: VIEWPORT_MARGIN,
-                  y: VIEWPORT_MARGIN,
-                  width: Math.max(MIN_WINDOW_WIDTH, viewport.width - VIEWPORT_MARGIN * 2),
-                  height: Math.max(MIN_WINDOW_HEIGHT, viewport.height - VIEWPORT_MARGIN * 2),
-                }
+                x: VIEWPORT_MARGIN,
+                y: VIEWPORT_MARGIN,
+                width: Math.max(MIN_WINDOW_WIDTH, viewport.width - VIEWPORT_MARGIN * 2),
+                height: Math.max(MIN_WINDOW_HEIGHT, viewport.height - VIEWPORT_MARGIN * 2),
+              }
               : windows.main.rect
           }
           viewport={viewport}
@@ -384,6 +391,18 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
             onHeaderMetaChange={setOverviewMeta}
             toggleDrawerRef={toggleOverviewDrawerRef}
             escapeDismissRef={mainInnerEscapeRef}
+            askOpen={askOpen}
+            onAskOpenChange={setAskOpen}
+            askSession={getRepoSession(askSessions, repo)}
+            onAskDraftChange={(draft) =>
+              dispatchAskSession({ type: 'SET_DRAFT', repo, draft })
+            }
+            onAskAddEntry={(entry) =>
+              dispatchAskSession({ type: 'ADD_ENTRY', repo, entry })
+            }
+            onAskClearHistory={() =>
+              dispatchAskSession({ type: 'CLEAR_REPO', repo })
+            }
           />
         </FloatingWindow>
       )}
@@ -411,11 +430,11 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
           rect={
             diagramMaximized
               ? {
-                  x: VIEWPORT_MARGIN,
-                  y: VIEWPORT_MARGIN,
-                  width: Math.max(MIN_WINDOW_WIDTH, viewport.width - VIEWPORT_MARGIN * 2),
-                  height: Math.max(MIN_WINDOW_HEIGHT, viewport.height - VIEWPORT_MARGIN * 2),
-                }
+                x: VIEWPORT_MARGIN,
+                y: VIEWPORT_MARGIN,
+                width: Math.max(MIN_WINDOW_WIDTH, viewport.width - VIEWPORT_MARGIN * 2),
+                height: Math.max(MIN_WINDOW_HEIGHT, viewport.height - VIEWPORT_MARGIN * 2),
+              }
               : windows.diagram.rect
           }
           viewport={viewport}

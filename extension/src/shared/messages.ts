@@ -33,6 +33,10 @@ export type WorkerRequest =
       type: 'ASK_QUESTION';
       repo: RepoRef;
       question: string;
+    }
+  | {
+      type: 'GET_WIKI_KNOWN_FILES';
+      repo: RepoRef;
     };
 
 export type PongResponse =
@@ -57,12 +61,23 @@ export type ProviderWorkerResponse<T> =
       error: string;
     };
 
+export type KnownFilesWorkerResponse =
+  | {
+      ok: true;
+      paths: string[];
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
 export type WorkerResponse =
   | PongResponse
   | ProviderWorkerResponse<WikiTopic[]>
   | ProviderWorkerResponse<WikiPageSlice>
   | ProviderWorkerResponse<DiagramResult>
-  | ProviderWorkerResponse<WikiAnswer>;
+  | ProviderWorkerResponse<WikiAnswer>
+  | KnownFilesWorkerResponse;
 
 export async function sendWorkerMessage(
   request: { type: 'PING'; timestamp: number }
@@ -79,6 +94,9 @@ export async function sendWorkerMessage(
 export async function sendWorkerMessage(
   request: { type: 'ASK_QUESTION'; repo: RepoRef; question: string }
 ): Promise<ProviderWorkerResponse<WikiAnswer>>;
+export async function sendWorkerMessage(
+  request: { type: 'GET_WIKI_KNOWN_FILES'; repo: RepoRef }
+): Promise<KnownFilesWorkerResponse>;
 export async function sendWorkerMessage(request: WorkerRequest): Promise<WorkerResponse> {
   try {
     const response = (await chrome.runtime.sendMessage(request)) as WorkerResponse | undefined;

@@ -69,5 +69,10 @@ export const workerClient = {
   async askQuestion(repo: RepoRef, question: string): Promise<ProviderResult<WikiAnswer>> {
     return unwrap(await sendWorkerMessage({ type: 'ASK_QUESTION', repo, question }));
   },
+
+  async getKnownWikiFiles(repo: RepoRef): Promise<string[]> {
+    const res = await sendWorkerMessage({ type: 'GET_WIKI_KNOWN_FILES', repo });
+    return res.ok ? res.paths : [];
+  },
 };
 
