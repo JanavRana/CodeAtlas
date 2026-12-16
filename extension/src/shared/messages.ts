@@ -47,7 +47,7 @@ export type WorkerRequest =
       type: 'CLEAR_CACHES';
     };
 
-export type PongResponse =
+type PongResponse =
   | {
       ok: true;
       type: 'PONG';
@@ -59,7 +59,7 @@ export type PongResponse =
       error: string;
     };
 
-export type ProviderWorkerResponse<T> =
+type ProviderWorkerResponse<T> =
   | {
       ok: true;
       result: ProviderResult<T>;
@@ -69,7 +69,7 @@ export type ProviderWorkerResponse<T> =
       error: string;
     };
 
-export type KnownFilesWorkerResponse =
+type KnownFilesWorkerResponse =
   | {
       ok: true;
       paths: string[];
@@ -79,7 +79,7 @@ export type KnownFilesWorkerResponse =
       error: string;
     };
 
-export type ClearCachesWorkerResponse =
+type ClearCachesWorkerResponse =
   | {
       ok: true;
       clearedStorageKeys: number;

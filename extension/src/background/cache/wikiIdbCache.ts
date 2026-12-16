@@ -10,12 +10,12 @@ import {
   type CacheLookup,
 } from './cacheCommon';
 
-export const DEFAULT_WIKI_CACHE_MAX_BYTES = 50 * 1024 * 1024; // 50 MB
+const DEFAULT_WIKI_CACHE_MAX_BYTES = 50 * 1024 * 1024; // 50 MB
 const DB_NAME = 'codeatlas_cache';
 const DB_VERSION = 1;
 const STORE_NAME = 'wiki';
 
-export interface WikiIdbCacheOptions {
+interface WikiIdbCacheOptions {
   idbFactory?: IDBFactory;
   dbName?: string;
   schemaVersion?: number;

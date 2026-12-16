@@ -28,13 +28,13 @@ import {
 import { executeCachedRead, validateRepoRef } from './cachedRead';
 import type { WikiProvider } from './types';
 
-export const DEEPWIKI_ENDPOINT = 'https://mcp.deepwiki.com/mcp';
+const DEEPWIKI_ENDPOINT = 'https://mcp.deepwiki.com/mcp';
 
 const STRUCTURE_ALIASES = ['read_wiki_structure'];
 const CONTENTS_ALIASES = ['read_wiki_contents'];
 const ASK_ALIASES = ['ask_wiki_question', 'ask_question'];
 
-export interface DeepWikiProviderOptions {
+interface DeepWikiProviderOptions {
   client?: McpClient;
   structureCache?: StorageCache<WikiTopic[]>;
   wikiCache?: WikiIdbCache;

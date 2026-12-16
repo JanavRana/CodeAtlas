@@ -6,9 +6,9 @@ export const TIMEOUT_DIAGRAM_MS = 20_000;
 export const TIMEOUT_WIKI_MS = 30_000;
 export const TIMEOUT_ASK_MS = 45_000;
 
-export type CircuitState = 'closed' | 'open' | 'half-open';
+type CircuitState = 'closed' | 'open' | 'half-open';
 
-export interface CircuitBreakerOptions {
+interface CircuitBreakerOptions {
   failureThreshold?: number;
   openDurationMs?: number;
   now?: () => number;
@@ -77,7 +77,7 @@ export function toProviderError(err: unknown): ProviderError {
   };
 }
 
-export function isRetryableReadError(err: ProviderError): boolean {
+function isRetryableReadError(err: ProviderError): boolean {
   return err.code === 'Unavailable';
 }
 

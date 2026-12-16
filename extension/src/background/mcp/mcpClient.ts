@@ -7,7 +7,7 @@ import {
   type McpToolCallResult,
 } from './mcpParser';
 
-export interface McpClientOptions {
+interface McpClientOptions {
   endpoint: string;
   clientName?: string;
   clientVersion?: string;
@@ -15,7 +15,7 @@ export interface McpClientOptions {
   handshakeTimeoutMs?: number;
 }
 
-export interface CallToolParams {
+interface CallToolParams {
   aliases: string[];
   repoValue: string;
   extraArgs?: { question?: string };

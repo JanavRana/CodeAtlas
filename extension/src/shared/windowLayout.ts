@@ -1,5 +1,5 @@
 export type WindowId = 'main' | 'diagram';
-export type DockEdge = 'left' | 'right';
+type DockEdge = 'left' | 'right';
 
 export interface ViewportSize {
   width: number;
@@ -19,7 +19,7 @@ export interface WindowRect {
   height: number;
 }
 
-export interface WindowState {
+interface WindowState {
   rect: WindowRect;
   opacity: number;
   isOpen: boolean;
@@ -52,7 +52,7 @@ export function clampOpacity(opacity: number): number {
   return Math.round(clamp(opacity, MIN_WINDOW_OPACITY, MAX_WINDOW_OPACITY) * 100) / 100;
 }
 
-export function clampButtonPosition(pos: ButtonPosition): ButtonPosition {
+function clampButtonPosition(pos: ButtonPosition): ButtonPosition {
   return {
     edge: pos.edge === 'left' ? 'left' : 'right',
     topRatio: Number.isFinite(pos.topRatio) ? clamp(pos.topRatio, 0.05, 0.95) : 0.6,
@@ -148,7 +148,7 @@ export function bringWindowToFront(order: WindowId[], target: WindowId): WindowI
   return [...filtered, target];
 }
 
-export interface RawStorageSnapshot {
+interface RawStorageSnapshot {
   v2Buttons?: unknown;
   v2Windows?: unknown;
   v1ButtonPosition?: unknown;

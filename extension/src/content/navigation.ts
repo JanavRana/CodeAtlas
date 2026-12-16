@@ -1,16 +1,16 @@
-export type NavigationTrigger = 'initial' | 'turbo:load' | 'popstate' | 'navigatesuccess' | 'mutation';
+type NavigationTrigger = 'initial' | 'turbo:load' | 'popstate' | 'navigatesuccess' | 'mutation';
 
 export interface NavigationEventDetail {
   url: string;
   trigger: NavigationTrigger;
 }
 
-export interface EventTargetLike {
+interface EventTargetLike {
   addEventListener(type: string, listener: () => void): void;
   removeEventListener(type: string, listener: () => void): void;
 }
 
-export interface NavigationEnv {
+interface NavigationEnv {
   doc?: EventTargetLike & { documentElement: Node | null };
   win?: EventTargetLike & {
     navigation?: EventTargetLike;

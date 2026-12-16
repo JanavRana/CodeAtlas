@@ -12,7 +12,7 @@ export function resolveEffectiveTheme(
   return githubTheme;
 }
 
-export function resolveGitHubTheme(
+function resolveGitHubTheme(
   rootElement: HTMLElement = document.documentElement,
   matchDark: () => boolean = () => window.matchMedia('(prefers-color-scheme: dark)').matches
 ): ThemeMode {

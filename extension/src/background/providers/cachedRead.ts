@@ -9,7 +9,7 @@ import {
   type RetryOptions,
 } from '../resilience';
 
-export interface CacheAdapter<T> {
+interface CacheAdapter<T> {
   get(): Promise<CacheLookup<T>>;
   setReady(data: T): Promise<number>;
   setNotAvailable(reason: string, actionUrl: string): Promise<number>;

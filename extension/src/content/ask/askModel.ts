@@ -3,12 +3,12 @@ import type { ErrorCode, ProviderError } from '../../shared/types';
 
 export const MAX_QUESTION_LENGTH = 2000;
 export const QUESTION_COUNTER_THRESHOLD = 1600;
-export const MIN_ASK_INTERVAL_MS = 1000;
+const MIN_ASK_INTERVAL_MS = 1000;
 export const MAX_FILES_MENTIONED_COLLAPSED = 8;
 export const ASK_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 export const ASK_HISTORY_STORAGE_KEY = 'codeatlas.v2.askHistory';
-export const MAX_CACHED_ASK_REPOS = 30;
-export const MAX_CACHED_ENTRIES_PER_REPO = 25;
+const MAX_CACHED_ASK_REPOS = 30;
+const MAX_CACHED_ENTRIES_PER_REPO = 25;
 
 export const PRIVACY_README_URL = 'https://github.com/JanavRana/CodeAtlas#privacy';
 
@@ -38,22 +38,22 @@ export interface AskRepoSession {
   draft: string;
 }
 
-export type AskSessionsState = Record<string, AskRepoSession>;
+type AskSessionsState = Record<string, AskRepoSession>;
 
-export type AskSessionAction =
+type AskSessionAction =
   | { type: 'SET_DRAFT'; repo: RepoRef; draft: string }
   | { type: 'ADD_ENTRY'; repo: RepoRef; entry: AskHistoryEntry }
   | { type: 'CLEAR_REPO'; repo: RepoRef }
   | { type: 'HYDRATE_SESSIONS'; stored: PersistedAskHistoryMap };
 
-export interface PersistedAskRepoRecord {
+interface PersistedAskRepoRecord {
   entries: AskHistoryEntry[];
   updatedAt: number;
 }
 
 export type PersistedAskHistoryMap = Record<string, PersistedAskRepoRecord>;
 
-export type QuestionValidationResult =
+type QuestionValidationResult =
   | { ok: true; question: string; length: number; showCounter: boolean }
   | {
       ok: false;
@@ -63,7 +63,7 @@ export type QuestionValidationResult =
       showCounter: boolean;
     };
 
-export type SubmitEligibilityResult =
+type SubmitEligibilityResult =
   | { ok: true; question: string }
   | {
       ok: false;
@@ -72,7 +72,7 @@ export type SubmitEligibilityResult =
       message?: string;
     };
 
-export function normalizeRepoFilePath(rawPath: string): string {
+function normalizeRepoFilePath(rawPath: string): string {
   return rawPath.trim().replace(/^\.\//, '').replace(/^\/+/, '');
 }
 
@@ -85,7 +85,7 @@ export function buildKnownFileSet(paths: Iterable<string>): Set<string> {
   return out;
 }
 
-export function buildGitHubBlobUrl(repo: RepoRef, filePath: string): string {
+function buildGitHubBlobUrl(repo: RepoRef, filePath: string): string {
   const clean = normalizeRepoFilePath(filePath);
   const encodedSegments = clean
     .split('/')
@@ -345,7 +345,7 @@ export function mergeMentionedFiles(
   return merged;
 }
 
-export function getRepoSessionKey(repo: RepoRef): string {
+function getRepoSessionKey(repo: RepoRef): string {
   return `${repo.owner.toLowerCase()}/${repo.repo.toLowerCase()}`;
 }
 

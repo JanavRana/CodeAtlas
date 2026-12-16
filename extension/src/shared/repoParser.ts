@@ -9,7 +9,7 @@ export interface RepoRef {
  * new top-level routes; callers should not assume every non-listed first segment
  * guarantees a real repository without checking page/server results.
  */
-export const RESERVED_FIRST_SEGMENTS: ReadonlySet<string> = new Set([
+const RESERVED_FIRST_SEGMENTS: ReadonlySet<string> = new Set([
   'about',
   'account',
   'apps',

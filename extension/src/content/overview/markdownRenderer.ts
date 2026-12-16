@@ -9,7 +9,7 @@ export interface RenderedMarkdownResult {
   codeBlocks: string[];
 }
 
-export interface RenderWikiMarkdownOptions {
+interface RenderWikiMarkdownOptions {
   pageTitle?: string;
 }
 
@@ -120,7 +120,7 @@ const FORBID_TAGS = [
 
 const FORBID_ATTR = ['style', 'srcdoc', 'src'];
 
-export function escapeHtml(value: string): string {
+function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')

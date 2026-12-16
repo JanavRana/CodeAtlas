@@ -4,7 +4,7 @@ import {
   clamp,
 } from './windowLayout';
 
-export const MIN_SETTINGS_OPACITY = 0.6;
+const MIN_SETTINGS_OPACITY = 0.6;
 
 export type ThemePreference = 'auto' | 'light' | 'dark';
 

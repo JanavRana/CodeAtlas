@@ -12,7 +12,7 @@ export interface WikiTocNode {
 export const OVERVIEW_PAGES_STORAGE_KEY = 'codeatlas.v2.overviewPages';
 const MAX_STORED_OVERVIEW_REPOS = 200;
 
-export function buildRepoStorageKey(repo: RepoRef): string {
+function buildRepoStorageKey(repo: RepoRef): string {
   return `${repo.owner.toLowerCase()}/${repo.repo.toLowerCase()}`;
 }
 
@@ -145,7 +145,7 @@ export function resolveInternalWikiTarget(
   return null;
 }
 
-export function normalizeOverviewPageMap(raw: unknown): Record<string, number> {
+function normalizeOverviewPageMap(raw: unknown): Record<string, number> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return {};
   }

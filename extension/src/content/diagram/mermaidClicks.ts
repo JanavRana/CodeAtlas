@@ -1,6 +1,6 @@
 import type { RepoRef } from '../../shared/repoParser';
 
-export interface ParsedMermaidClicks {
+interface ParsedMermaidClicks {
   cleanSource: string;
   links: Map<string, string>;
   rejectedUrls: string[];

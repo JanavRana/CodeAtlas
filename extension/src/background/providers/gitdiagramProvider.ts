@@ -13,11 +13,11 @@ import {
 import { executeCachedRead } from './cachedRead';
 import type { DiagramProvider } from './types';
 
-export const GITDIAGRAM_ENDPOINT = 'https://gitdiagram.com/mcp';
+const GITDIAGRAM_ENDPOINT = 'https://gitdiagram.com/mcp';
 
 const DIAGRAM_ALIASES = ['get_repository_diagram'];
 
-export interface GitDiagramProviderOptions {
+interface GitDiagramProviderOptions {
   client?: McpClient;
   cache?: StorageCache<DiagramResult>;
   breaker?: CircuitBreaker;

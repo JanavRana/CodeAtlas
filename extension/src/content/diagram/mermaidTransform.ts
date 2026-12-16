@@ -1,6 +1,6 @@
 export type DiagramThemeMode = 'default' | 'dark';
 
-export type GitDiagramTone =
+type GitDiagramTone =
   | 'toneNeutral'
   | 'toneBlue'
   | 'toneAmber'
@@ -9,7 +9,7 @@ export type GitDiagramTone =
   | 'toneIndigo'
   | 'toneTeal';
 
-export interface DiagramNodeInfo {
+interface DiagramNodeInfo {
   id: string;
   title: string;
   fileHint?: string;
@@ -17,13 +17,13 @@ export interface DiagramNodeInfo {
   tone: GitDiagramTone;
 }
 
-export interface DiagramSubgraphInfo {
+interface DiagramSubgraphInfo {
   id: string;
   title: string;
   tone: GitDiagramTone;
 }
 
-export interface DiagramEdge {
+interface DiagramEdge {
   /** Global 0-based edge index matching Mermaid v12 `L_{source}_{target}_{index}` IDs. */
   index: number;
   id: string;
@@ -32,7 +32,7 @@ export interface DiagramEdge {
   label?: string;
 }
 
-export interface DiagramAdjacency {
+interface DiagramAdjacency {
   outgoing: ReadonlyMap<string, readonly DiagramEdge[]>;
   incoming: ReadonlyMap<string, readonly DiagramEdge[]>;
 }
@@ -42,7 +42,7 @@ export interface HighlightSet {
   edgeIds: Set<string>;
 }
 
-export interface TransformDiagramOptions {
+interface TransformDiagramOptions {
   theme: DiagramThemeMode;
   showAllLabels?: boolean;
 }

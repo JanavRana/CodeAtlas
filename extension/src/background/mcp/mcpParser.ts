@@ -1,13 +1,13 @@
 import type { ErrorCode, ProviderError } from '../../shared/types';
 
-export interface McpSchemaProperty {
+interface McpSchemaProperty {
   type?: string;
   description?: string;
   minimum?: number;
   maximum?: number;
 }
 
-export interface McpToolInputSchema {
+interface McpToolInputSchema {
   type?: string;
   properties?: Record<string, McpSchemaProperty>;
   required?: string[];
@@ -20,13 +20,13 @@ export interface McpTool {
   inputSchema?: McpToolInputSchema;
 }
 
-export interface JsonRpcErrorObject {
+interface JsonRpcErrorObject {
   code?: number;
   message?: string;
   data?: unknown;
 }
 
-export interface JsonRpcMessage {
+interface JsonRpcMessage {
   jsonrpc?: string;
   id?: number | string | null;
   result?: unknown;
@@ -87,7 +87,7 @@ export function parseRetryAfterMs(
   return undefined;
 }
 
-export function parseSseJsonMessages(rawText: string): unknown[] {
+function parseSseJsonMessages(rawText: string): unknown[] {
   const messages: unknown[] = [];
   const blocks = rawText.split(/\r?\n\r?\n/);
 

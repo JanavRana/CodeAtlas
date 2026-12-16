@@ -16,7 +16,7 @@ export interface StorageAreaLike {
   remove(keys: string | string[]): Promise<void>;
 }
 
-export interface StorageCacheOptions {
+interface StorageCacheOptions {
   storage?: StorageAreaLike;
   schemaVersion?: number;
   now?: () => number;
