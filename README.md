@@ -1,13 +1,10 @@
 # CodeAtlas
 
-[![CI](https://github.com/JanavRana/CodeAtlas/actions/workflows/ci.yml/badge.svg)](https://github.com/JanavRana/CodeAtlas/actions/workflows/ci.yml)
-
-> **Disclaimer:** CodeAtlas summarizes repositories using AI-generated documentation from DeepWiki and GitDiagram. Their output can be incomplete or wrong. Always verify against the source code.
-
 CodeAtlas is a Chrome extension that adds a floating panel to public GitHub repository pages. It shows the project's documentation, an interactive architecture diagram, and a Q&A box, so you can understand an unfamiliar codebase without leaving GitHub.
 
 ![CodeAtlas Overview and Architecture Diagram overlays on GitHub](./docs/image.png)
 
+> **Disclaimer:** CodeAtlas summarizes repositories using AI-generated documentation from DeepWiki and GitDiagram. Their output can be incomplete or wrong. Always verify against the source code.
 ---
 
 # Features
@@ -160,7 +157,11 @@ Project docs: [roadmap and design](docs/CodeAtlas%20Extension%20Roadmap%20&%20De
 
 # License
 
-MIT. See [LICENSE](LICENSE).
+CodeAtlas is released under the [MIT License](LICENSE).
+
+You are free to use, copy, modify, and distribute this project, including in commercial work, as long as the copyright notice and license text are included. The software is provided "as is", without warranty of any kind.
+
+Third-party components (Mermaid, marked, DOMPurify, React, and others) are licensed under their own terms. See their respective repositories for details.
 
 ---
 
