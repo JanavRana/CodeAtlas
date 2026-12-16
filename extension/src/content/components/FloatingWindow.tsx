@@ -24,6 +24,7 @@ interface FloatingWindowProps {
   zIndex: number;
   subtitle?: string;
   windowRef: RefObject<HTMLElement>;
+  closeButtonRef?: RefObject<HTMLButtonElement>;
   escapeDismissRef?: MutableRefObject<(() => boolean) | null>;
   headerTabs?: ReactNode;
   contentClassName?: string;
@@ -47,6 +48,7 @@ export function FloatingWindow({
   zIndex,
   subtitle,
   windowRef,
+  closeButtonRef,
   escapeDismissRef,
   headerTabs,
   contentClassName = 'flex-1 overflow-y-auto p-4',
@@ -276,6 +278,7 @@ export function FloatingWindow({
           </button>
 
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label={`Close ${title}`}

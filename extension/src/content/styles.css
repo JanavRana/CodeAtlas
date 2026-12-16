@@ -342,3 +342,67 @@
 .ca-wiki-prose .ca-md-mermaid-slot {
   margin: 12px 0;
 }
+
+/* Keyboard focus-visible indicator across all interactive Shadow DOM controls */
+:where(button, a, input, textarea, select, summary):focus-visible {
+  outline: 2px solid var(--ca-accent);
+  outline-offset: 2px;
+}
+
+/* Extension context invalidated notice (shown when extension reloads with open GitHub tab) */
+.ca-context-notice {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--ca-border);
+  background-color: var(--ca-surface-solid);
+  color: var(--ca-text);
+  font-size: 12.5px;
+  line-height: 1.4;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
+}
+
+.ca-context-notice-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ca-context-notice-refresh {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 0;
+  background-color: var(--ca-accent-fill);
+  color: var(--ca-accent-fg);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ca-context-notice-dismiss {
+  padding: 4px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--ca-border);
+  background-color: transparent;
+  color: var(--ca-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

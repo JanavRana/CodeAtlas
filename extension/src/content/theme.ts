@@ -1,4 +1,16 @@
+import type { ThemePreference } from '../shared/settings';
+
 export type ThemeMode = 'light' | 'dark';
+
+export function resolveEffectiveTheme(
+  githubTheme: ThemeMode,
+  override: ThemePreference = 'auto'
+): ThemeMode {
+  if (override === 'light' || override === 'dark') {
+    return override;
+  }
+  return githubTheme;
+}
 
 export function resolveGitHubTheme(
   rootElement: HTMLElement = document.documentElement,

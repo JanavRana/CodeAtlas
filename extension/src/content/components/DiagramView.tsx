@@ -294,6 +294,32 @@ export function DiagramView({
   const svgIndexRef = useRef<SvgDomIndex | null>(null);
   const activeDomElsRef = useRef<Element[]>([]);
   const pinnedElRef = useRef<Element | null>(null);
+  const timersRef = useRef<Set<number>>(new Set());
+  const wasExplanationOpenRef = useRef<boolean>(false);
+
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timersRef.current.delete(id);
+      fn();
+    }, ms);
+    timersRef.current.add(id);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      for (const id of timersRef.current) {
+        window.clearTimeout(id);
+      }
+      timersRef.current.clear();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (wasExplanationOpenRef.current && !showExplanation) {
+      explanationBtnRef.current?.focus();
+    }
+    wasExplanationOpenRef.current = showExplanation;
+  }, [showExplanation]);
 
   const fetchDiagram = useCallback(
     async (forceRefresh: boolean, bypassCache: boolean = false) => {
@@ -746,7 +772,7 @@ export function DiagramView({
     }
     if (pointersRef.current.size === 0) {
       dragOriginRef.current = null;
-      window.setTimeout(() => {
+      scheduleTimer(() => {
         didDragRef.current = false;
       }, 0);
     }
@@ -891,7 +917,7 @@ export function DiagramView({
     try {
       await navigator.clipboard.writeText(data.mermaid);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      scheduleTimer(() => setCopied(false), 2000);
     } catch {
       // Clipboard write may fail if document isn't focused
     }

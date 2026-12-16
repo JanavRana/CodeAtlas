@@ -5,8 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite build --mode development --watch",
-    "build": "tsc --noEmit && node scripts/build.mjs",
+    "build": "tsc --noEmit && node scripts/build.mjs && node scripts/size-check.mjs",
     "build:dev": "tsc --noEmit && node scripts/build.mjs --dev",
+    "size-check": "node scripts/size-check.mjs",
+    "release:zip": "npm run build && node scripts/release-zip.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "contract": "node scripts/run-contract.mjs"

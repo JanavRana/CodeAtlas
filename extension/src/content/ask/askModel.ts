@@ -324,6 +324,27 @@ export function extractMentionedKnownFiles(
   return files;
 }
 
+/**
+ * Merges cached entry mentioned files with any newly resolved paths after
+ * known wiki files arrive asynchronously, preserving order without duplicates.
+ */
+export function mergeMentionedFiles(
+  existing: readonly AskMentionedFile[],
+  refreshed: readonly AskMentionedFile[]
+): AskMentionedFile[] {
+  if (refreshed.length === 0) return [...existing];
+  if (existing.length === 0) return [...refreshed];
+  const merged = [...existing];
+  const seen = new Set(existing.map((f) => f.path));
+  for (const file of refreshed) {
+    if (!seen.has(file.path)) {
+      seen.add(file.path);
+      merged.push(file);
+    }
+  }
+  return merged;
+}
+
 export function getRepoSessionKey(repo: RepoRef): string {
   return `${repo.owner.toLowerCase()}/${repo.repo.toLowerCase()}`;
 }

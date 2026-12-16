@@ -3,6 +3,10 @@
   "name": "CodeAtlas",
   "version": "0.1.0",
   "description": "Floating GitHub repository explorer overlay.",
+  "options_ui": {
+    "page": "options.html",
+    "open_in_style": false
+  },
   "permissions": [
     "storage"
   ],

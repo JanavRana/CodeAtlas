@@ -26,6 +26,7 @@ import {
   formatAskError,
   isAllowedDeepWikiSearchUrl,
   linkifyKnownBacktickPaths,
+  mergeMentionedFiles,
   type AskHistoryEntry,
   type AskMentionedFile,
   type AskRepoSession,
@@ -36,6 +37,7 @@ interface AskViewProps {
   theme: ThemeMode;
   structureRes: ProviderResult<WikiTopic[]> | null;
   structureLoading: boolean;
+  knownFilesVersion?: number;
   onRefreshStructure: (forceRefresh: boolean) => void;
   session: AskRepoSession;
   onDraftChange: (draft: string) => void;
@@ -68,14 +70,32 @@ function AskAnswerCard({
   const [filesExpanded, setFilesExpanded] = useState<boolean>(false);
   const [mermaidSlots, setMermaidSlots] = useState<Array<{ idx: number; el: HTMLElement }>>([]);
   const proseRef = useRef<HTMLDivElement | null>(null);
+  const timersRef = useRef<Set<number>>(new Set());
+
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timersRef.current.delete(id);
+      fn();
+    }, ms);
+    timersRef.current.add(id);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      for (const id of timersRef.current) {
+        window.clearTimeout(id);
+      }
+      timersRef.current.clear();
+    };
+  }, []);
 
   const safeSearchUrl = isAllowedDeepWikiSearchUrl(entry.searchUrl);
 
-  // Merge paths captured at answer time with any newly loaded knownPaths
-  const mentionedFiles: AskMentionedFile[] =
-    entry.mentionedFiles.length > 0
-      ? entry.mentionedFiles
-      : extractMentionedKnownFiles(entry.answerMarkdown, repo, knownPaths);
+  // Merge paths captured at answer time with any newly arrived knownPaths
+  const mentionedFiles: AskMentionedFile[] = mergeMentionedFiles(
+    entry.mentionedFiles,
+    extractMentionedKnownFiles(entry.answerMarkdown, repo, knownPaths)
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -136,8 +156,10 @@ function AskAnswerCard({
     if (typeof codeText === 'string') {
       void navigator.clipboard.writeText(codeText).then(() => {
         copyBtn.textContent = 'Copied';
-        window.setTimeout(() => {
-          copyBtn.textContent = 'Copy';
+        scheduleTimer(() => {
+          if (copyBtn.isConnected) {
+            copyBtn.textContent = 'Copy';
+          }
         }, 1500);
       });
     }
@@ -147,7 +169,7 @@ function AskAnswerCard({
     try {
       await navigator.clipboard.writeText(entry.answerMarkdown);
       setCopiedAnswer(true);
-      window.setTimeout(() => setCopiedAnswer(false), 1800);
+      scheduleTimer(() => setCopiedAnswer(false), 1800);
     } catch {
       // Clipboard write may fail if unfocused
     }
@@ -333,6 +355,7 @@ export function AskView({
   theme,
   structureRes,
   structureLoading,
+  knownFilesVersion = 0,
   onRefreshStructure,
   session,
   onDraftChange,
@@ -355,6 +378,9 @@ export function AskView({
 
   const scrollRootRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const lightboxReturnElRef = useRef<HTMLElement | null>(null);
+  const hadLightboxRef = useRef<boolean>(false);
   const shouldAutoScrollRef = useRef<boolean>(true);
   const inFlightSeqRef = useRef<number>(0);
   const lastSubmittedAtRef = useRef<number>(0);
@@ -367,8 +393,9 @@ export function AskView({
   // Fetch cached known repo files from IndexedDB (never triggers a remote wiki fetch)
   const refreshKnownFiles = useCallback(async () => {
     const paths = await workerClient.getKnownWikiFiles(repo);
-    setKnownPaths(buildKnownFileSet(paths));
-    return buildKnownFileSet(paths);
+    const next = buildKnownFileSet(paths);
+    setKnownPaths(next);
+    return next;
   }, [repo.owner, repo.repo]);
 
   useEffect(() => {
@@ -383,6 +410,13 @@ export function AskView({
     };
   }, [repo.owner, repo.repo, refreshKnownFiles]);
 
+  // Re-linkify existing answers whenever background wiki fetch finishes populating known files
+  useEffect(() => {
+    if (knownFilesVersion > 0) {
+      void refreshKnownFiles();
+    }
+  }, [knownFilesVersion, refreshKnownFiles]);
+
   // Auto-grow textarea height smoothly (1 to ~5 lines)
   useEffect(() => {
     const ta = textareaRef.current;
@@ -392,12 +426,24 @@ export function AskView({
     ta.style.height = `${nextH}px`;
   }, [session.draft]);
 
-  // Focus textarea when opening Ask on an indexed repo
+  // Focus textarea when opening Ask on an indexed repo, otherwise focus the panel header button
   useEffect(() => {
     if (isIndexed) {
       textareaRef.current?.focus();
+    } else {
+      closeBtnRef.current?.focus();
     }
   }, [isIndexed]);
+
+  // Return focus to "View larger" trigger when Mermaid lightbox closes
+  useEffect(() => {
+    const isOpenNow = lightboxSvg !== null;
+    if (hadLightboxRef.current && !isOpenNow) {
+      lightboxReturnElRef.current?.focus();
+      lightboxReturnElRef.current = null;
+    }
+    hadLightboxRef.current = isOpenNow;
+  }, [lightboxSvg]);
 
   // Escape order: close Mermaid lightbox first, otherwise collapse Ask back to Overview
   if (escapeDismissRef) {
@@ -559,6 +605,7 @@ export function AskView({
       >
         <div className="flex items-center gap-2 min-w-0">
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClosePanel}
             aria-label="Back to Overview"
@@ -733,7 +780,11 @@ export function AskView({
                 theme={theme}
                 knownPaths={knownPaths}
                 scrollRootRef={scrollRootRef}
-                onViewLarger={(svg) => setLightboxSvg(svg)}
+                onViewLarger={(svg) => {
+                  const active = (scrollRootRef.current?.getRootNode() as ShadowRoot | undefined)?.activeElement;
+                  lightboxReturnElRef.current = active instanceof HTMLElement ? active : null;
+                  setLightboxSvg(svg);
+                }}
               />
             ))}
 
@@ -893,7 +944,7 @@ export function AskView({
         </form>
 
         <p className="text-[10.5px] leading-snug px-0.5" style={{ color: 'var(--ca-muted)' }}>
-          Questions are sent to DeepWiki (Cognition); Q&amp;A history is cached locally for 24h (Clear deletes it).{' '}
+          Questions are sent to DeepWiki (Cognition), which may retain them. CodeAtlas has no server and never stores your questions externally; Q&amp;A history is cached locally for 24h (Clear deletes it).{' '}
           <a
             href={PRIVACY_README_URL}
             target="_blank"

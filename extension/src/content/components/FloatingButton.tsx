@@ -1,5 +1,5 @@
-import type { PointerEvent, ReactNode } from 'react';
-import { useRef, useState } from 'react';
+import type { MouseEvent, PointerEvent, ReactNode, Ref } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BUTTON_MARGIN,
   BUTTON_SIZE,
@@ -12,6 +12,7 @@ import {
 } from '../../shared/windowLayout';
 
 interface FloatingButtonProps {
+  buttonRef?: Ref<HTMLButtonElement>;
   position: ButtonPosition;
   viewport: ViewportSize;
   isOpen: boolean;
@@ -25,6 +26,7 @@ interface FloatingButtonProps {
 const DRAG_THRESHOLD_PX = 4;
 
 export function FloatingButton({
+  buttonRef,
   position,
   viewport,
   isOpen,
@@ -35,6 +37,8 @@ export function FloatingButton({
   children,
 }: FloatingButtonProps) {
   const [dragCoords, setDragCoords] = useState<{ left: number; top: number } | null>(null);
+  const suppressNextClickRef = useRef<boolean>(false);
+  const resetTimerRef = useRef<number | null>(null);
   const dragRef = useRef<{
     pointerId: number;
     startX: number;
@@ -44,11 +48,29 @@ export function FloatingButton({
     moved: boolean;
   } | null>(null);
 
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current !== null) {
+        window.clearTimeout(resetTimerRef.current);
+      }
+    };
+  }, []);
+
   const dockedLeft = getButtonLeftPx(position.edge, viewport.width);
   const dockedTop = getButtonTopPx(position.topRatio, viewport.height);
 
   const currentLeft = dragCoords ? dragCoords.left : dockedLeft;
   const currentTop = dragCoords ? dragCoords.top : dockedTop;
+
+  const scheduleClickUnsuppress = () => {
+    if (resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current);
+    }
+    resetTimerRef.current = window.setTimeout(() => {
+      resetTimerRef.current = null;
+      suppressNextClickRef.current = false;
+    }, 50);
+  };
 
   const handlePointerDown = (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
@@ -92,6 +114,9 @@ export function FloatingButton({
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
 
+    suppressNextClickRef.current = true;
+    scheduleClickUnsuppress();
+
     if (!drag.moved) {
       setDragCoords(null);
       onToggle();
@@ -109,8 +134,19 @@ export function FloatingButton({
     onPositionChange(nextPos);
   };
 
+  const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
+    // Keyboard activation (Enter/Space) arrives as click with detail === 0 without pointerdown/pointerup.
+    if (suppressNextClickRef.current && e.detail > 0) {
+      suppressNextClickRef.current = false;
+      return;
+    }
+    suppressNextClickRef.current = false;
+    onToggle();
+  };
+
   return (
     <button
+      ref={buttonRef}
       type="button"
       aria-label={ariaLabel}
       aria-expanded={isOpen}
@@ -119,6 +155,7 @@ export function FloatingButton({
       onPointerMove={handlePointerMove}
       onPointerUp={finishPointer}
       onPointerCancel={finishPointer}
+      onClick={handleClick}
       style={{
         left: `${currentLeft}px`,
         top: `${currentTop}px`,

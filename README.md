@@ -1,5 +1,7 @@
 # CodeAtlas
 
+[![CI](https://github.com/JanavRana/CodeAtlas/actions/workflows/ci.yml/badge.svg)](https://github.com/JanavRana/CodeAtlas/actions/workflows/ci.yml)
+
 Chrome (Manifest V3) extension that overlays a repository explorer on GitHub repository pages.
 
 ## Project structure
@@ -17,12 +19,11 @@ npm test
 npm run build
 ```
 
-- `npm test` runs the Vitest unit tests (`repoParser.test.ts`, `navigation.test.ts`, and `windowLayout.test.ts`).
-- `npm run build` typechecks with `tsc --noEmit` and builds the production Manifest V3 bundle into `extension/dist/`:
-  - `extension/dist/manifest.json`
-  - `extension/dist/content.js`
-  - `extension/dist/sw.js`
-- `npm run build:dev` builds with `import.meta.env.DEV === true`, enabling the `Worker: pong` status subtitle and the placeholder state switcher (`empty`, `loading`, `not-available`, `error`) inside each window. Production `npm run build` omits both.
+- `npm test` runs the Vitest unit tests (`repoParser.test.ts`, `navigation.test.ts`, `windowLayout.test.ts`, `settings.test.ts`, `lifecycle.test.ts`, and Phase 2–5 provider/renderer suites).
+- `npm run build` typechecks with `tsc --noEmit`, builds the production Manifest V3 bundle into `extension/dist/`, prints the gzipped size report, and verifies `dist/content.js` stays under the `90,000 B` gzip budget with zero dev-only markers (`codeatlasDebug`, `Dev state`).
+- `npm run size-check` prints raw/gzipped sizes for all files in `extension/dist/` and enforces the size & production cleanliness checks.
+- `npm run release:zip` runs the production build and creates `extension/codeatlas-<version>.zip` from `extension/dist/` using the `manifest.json` version for GitHub release distribution.
+- `npm run build:dev` builds with `import.meta.env.DEV === true`, enabling the `Worker: pong` status subtitle and service-worker debug hooks. Production `npm run build` omits both.
 
 ## Load unpacked in Chrome
 
@@ -68,15 +69,21 @@ npm run build
 - **Gated indexing & verified file links:** Checks indexing via `read_wiki_structure` (disables input when `not_available` with DeepWiki link and `forceRefresh` **Check again**). Backticked repository paths in answers linkify to `https://github.com/{owner}/{repo}/blob/HEAD/{path}` **only** if present in the cached wiki's `sources` set (and appear under **"Files mentioned"** with an expander); unverified paths remain plain code.
 - **Sanitized rendering & attribution:** Answers reuse the sandboxed `marked` + `DOMPurify` iframe renderer and lazy Mermaid viewer, with per-answer **Copy Markdown** and validated `https://deepwiki.com/search/...` external links.
 
+## Phase 6A hardening & Options
+
+- **Extension Options (`options_ui`):** Open via Chrome's extension details page (`Extension options`) to adjust default window opacity (`60%`–`100%`), override theme (`Auto`, `Light`, `Dark`), hide/restore the floating launcher buttons, reset all window positions/sizes, or clear local wiki & diagram caches. All changes sync live to open GitHub tabs.
+- **Lifecycle & context recovery:** Detects extension reloads/updates (`Extension context invalidated`), cleanly unmounts React, observers, listeners, timers, and the lazy renderer `<iframe>`, and shows a compact refresh banner inside the Shadow DOM.
+- **Accessibility & contrast:** Visible `:focus-visible` outlines, keyboard-activatable floating buttons (`Enter`/`Space`), automatic focus management into opened windows and back to launcher buttons on close, `prefers-reduced-motion` support, and verified WCAG AA contrast across light and dark palettes.
+
 ## Privacy
 
 - **What is sent externally:**
   - Opening Overview or Ask sends the public GitHub `{owner}/{repo}` name to **DeepWiki MCP** (`https://mcp.deepwiki.com/mcp`, operated by Cognition).
-  - Asking a question sends `{owner}/{repo}` and your question text directly to **DeepWiki MCP** (`ask_wiki_question`).
+  - Asking a question sends `{owner}/{repo}` and your question text directly to **DeepWiki MCP** (`ask_wiki_question`). Cognition may retain questions sent to DeepWiki per its own policies.
   - Opening the Architecture Diagram sends `{owner}/{repo}` to **GitDiagram MCP** (`https://gitdiagram.com/mcp`).
-- **What stays local & what is never stored:**
-  - No GitHub private tokens, source code files, browsing history on other sites, or analytics leave the browser.
-  - Repository diagrams, topic outlines, split wiki pages, and Q&A history are cached locally in your browser (`chrome.storage.local` and `IndexedDB`) with a 24-hour TTL (`Clear` removes Q&A entries immediately; uninstalling or clearing browser site data removes all caches).
+- **What stays local & what CodeAtlas never collects:**
+  - CodeAtlas has no backend server and never sends your questions externally beyond the direct DeepWiki MCP call. No GitHub private tokens, source code files, browsing history on other sites, or analytics leave the browser.
+  - Repository diagrams, topic outlines, split wiki pages, and Q&A history are cached locally in your browser (`chrome.storage.local` and `IndexedDB`) with a 24-hour TTL (`Clear` removes Q&A entries immediately; **Clear wiki and diagram caches** in Options removes cached docs/diagrams; uninstalling or clearing browser site data removes all local caches).
   - Unsent textarea drafts live strictly in memory for the current page session and are never logged.
 
 ## GitHub SPA navigation notes

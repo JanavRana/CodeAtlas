@@ -2,6 +2,8 @@ node_modules/
 spikes/node_modules/
 extension/node_modules/
 extension/dist/
+extension/*.zip
+*.zip
 .vscode
 .env
 .env.*

@@ -166,14 +166,55 @@ export function OverviewView({
   const [renderedPage, setRenderedPage] = useState<RenderedMarkdownResult | null>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
   const [mermaidSlots, setMermaidSlots] = useState<Array<{ idx: number; el: HTMLElement }>>([]);
+  const [knownFilesVersion, setKnownFilesVersion] = useState<number>(0);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const scrollRootRef = useRef<HTMLDivElement | null>(null);
   const proseRef = useRef<HTMLDivElement | null>(null);
+  const askTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const wasAskOpenRef = useRef<boolean>(false);
+  const lightboxReturnElRef = useRef<HTMLElement | null>(null);
+  const hadLightboxRef = useRef<boolean>(false);
+  const timersRef = useRef<Set<number>>(new Set());
   const askEscapeRef = useRef<(() => boolean) | null>(null);
   const structSeqRef = useRef<number>(0);
   const pageSeqRef = useRef<number>(0);
   const lastAutoCheckRef = useRef<number>(0);
+
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timersRef.current.delete(id);
+      fn();
+    }, ms);
+    timersRef.current.add(id);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      for (const id of timersRef.current) {
+        window.clearTimeout(id);
+      }
+      timersRef.current.clear();
+    };
+  }, []);
+
+  // Return focus to the floating Ask button when the Ask drawer closes
+  useEffect(() => {
+    if (wasAskOpenRef.current && !askOpen) {
+      askTriggerRef.current?.focus();
+    }
+    wasAskOpenRef.current = askOpen;
+  }, [askOpen]);
+
+  // Return focus to "View larger" trigger when Mermaid lightbox closes
+  useEffect(() => {
+    const isOpenNow = lightboxSvg !== null;
+    if (hadLightboxRef.current && !isOpenNow) {
+      lightboxReturnElRef.current?.focus();
+      lightboxReturnElRef.current = null;
+    }
+    hadLightboxRef.current = isOpenNow;
+  }, [lightboxSvg]);
 
   const deepWikiRepoUrl = `https://deepwiki.com/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.repo)}`;
 
@@ -185,6 +226,9 @@ export function OverviewView({
       if (seq !== pageSeqRef.current) return;
       setPageRes(res);
       setPageLoading(false);
+      if (res.status === 'ready') {
+        setKnownFilesVersion((v) => v + 1);
+      }
     },
     [repo.owner, repo.repo]
   );
@@ -391,7 +435,13 @@ export function OverviewView({
         const heading = proseRef.current.querySelector(
           `[data-ca-heading="${CSS.escape(slug)}"]`
         );
-        heading?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const reduceMotion =
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        heading?.scrollIntoView({
+          behavior: reduceMotion ? 'auto' : 'smooth',
+          block: 'start',
+        });
       }
       return;
     }
@@ -403,8 +453,10 @@ export function OverviewView({
       if (typeof codeText === 'string') {
         void navigator.clipboard.writeText(codeText).then(() => {
           copyBtn.textContent = 'Copied';
-          window.setTimeout(() => {
-            copyBtn.textContent = 'Copy';
+          scheduleTimer(() => {
+            if (copyBtn.isConnected) {
+              copyBtn.textContent = 'Copy';
+            }
           }, 1500);
         });
       }
@@ -416,7 +468,7 @@ export function OverviewView({
     try {
       await navigator.clipboard.writeText(pageRes.data.page.markdown);
       setCopiedMarkdown(true);
-      window.setTimeout(() => setCopiedMarkdown(false), 1800);
+      scheduleTimer(() => setCopiedMarkdown(false), 1800);
     } catch {
       // Clipboard write may fail if unfocused
     }
@@ -836,7 +888,11 @@ export function OverviewView({
                     repo={repo}
                     theme={theme}
                     scrollRootRef={scrollRootRef}
-                    onViewLarger={(svgMarkup) => setLightboxSvg(svgMarkup)}
+                    onViewLarger={(svgMarkup) => {
+                      const active = (scrollRootRef.current?.getRootNode() as ShadowRoot | undefined)?.activeElement;
+                      lightboxReturnElRef.current = active instanceof HTMLElement ? active : null;
+                      setLightboxSvg(svgMarkup);
+                    }}
                   />,
                   slot.el
                 )
@@ -894,6 +950,7 @@ export function OverviewView({
       {/* Bottom-right Ask floating circle / full Ask panel */}
       {!askOpen ? (
         <button
+          ref={askTriggerRef}
           type="button"
           onClick={() => onAskOpenChange(true)}
           aria-label={`Ask about ${repo.owner}/${repo.repo}`}
@@ -927,6 +984,7 @@ export function OverviewView({
           theme={theme}
           structureRes={structureRes}
           structureLoading={structureLoading}
+          knownFilesVersion={knownFilesVersion}
           onRefreshStructure={(forceRefresh) => void loadRepoOverview(forceRefresh)}
           session={askSession}
           onDraftChange={onAskDraftChange}

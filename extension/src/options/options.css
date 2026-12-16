@@ -1,0 +1,199 @@
+:root {
+  color-scheme: light;
+  --ca-bg: #f6f8fa;
+  --ca-surface: #ffffff;
+  --ca-border: #d0d7de;
+  --ca-text: #1f2328;
+  --ca-muted: #59636e;
+  --ca-accent: #0969da;
+  --ca-accent-fg: #ffffff;
+  --ca-danger: #cf222e;
+  --ca-hover: #f3f4f6;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --ca-bg: #0d1117;
+  --ca-surface: #161b22;
+  --ca-border: #30363d;
+  --ca-text: #e6edf3;
+  --ca-muted: #9198a1;
+  --ca-accent: #4493f8;
+  --ca-accent-fg: #ffffff;
+  --ca-danger: #f85149;
+  --ca-hover: #21262d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 24px 16px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  background-color: var(--ca-bg);
+  color: var(--ca-text);
+}
+
+.ca-opt-wrap {
+  max-width: 600px;
+  margin: 0 auto;
+  background-color: var(--ca-surface);
+  border: 1px solid var(--ca-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.ca-opt-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--ca-border);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ca-opt-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.ca-opt-subtitle {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--ca-muted);
+}
+
+.ca-opt-body {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ca-opt-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ca-opt-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ca-opt-label {
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.ca-opt-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ca-muted);
+}
+
+.ca-opt-segmented {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ca-opt-seg-btn {
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border: 1px solid var(--ca-border);
+  border-radius: 6px;
+  background-color: var(--ca-surface);
+  color: var(--ca-text);
+  cursor: pointer;
+}
+
+.ca-opt-seg-btn[aria-pressed="true"] {
+  background-color: var(--ca-accent);
+  border-color: var(--ca-accent);
+  color: var(--ca-accent-fg);
+}
+
+.ca-opt-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.ca-opt-check-row input[type="checkbox"] {
+  margin-top: 3px;
+  accent-color: var(--ca-accent);
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.ca-opt-actions {
+  padding-top: 14px;
+  border-top: 1px solid var(--ca-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.ca-opt-btn {
+  padding: 7px 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border: 1px solid var(--ca-border);
+  border-radius: 6px;
+  background-color: var(--ca-surface);
+  color: var(--ca-text);
+  cursor: pointer;
+}
+
+.ca-opt-btn:hover:not(:disabled) {
+  background-color: var(--ca-hover);
+}
+
+.ca-opt-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ca-opt-btn-danger {
+  color: var(--ca-danger);
+}
+
+.ca-opt-status {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ca-accent);
+  min-height: 18px;
+}
+
+.ca-opt-range {
+  width: 100%;
+  accent-color: var(--ca-accent);
+  cursor: pointer;
+}
+
+:is(button, input, a):focus-visible {
+  outline: 2px solid var(--ca-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+

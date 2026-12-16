@@ -35,9 +35,14 @@ function measureSvgSize(svg: SVGSVGElement): { width: number; height: number } {
 export function MermaidLightbox({ svgMarkup, onClose }: MermaidLightboxProps) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const svgMountRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const contentSizeRef = useRef<{ width: number; height: number }>({ width: 0, height: 0 });
   const dragRef = useRef<{ pointerId: number; lastX: number; lastY: number } | null>(null);
   const [transform, setTransform] = useState<Transform>(RESET_TRANSFORM);
+
+  useEffect(() => {
+    closeBtnRef.current?.focus();
+  }, []);
 
   const fit = useCallback(() => {
     const vp = viewportRef.current;
@@ -123,6 +128,7 @@ export function MermaidLightbox({ svgMarkup, onClose }: MermaidLightboxProps) {
   return (
     <div
       role="dialog"
+      aria-modal="true"
       aria-label="Expanded Mermaid diagram viewer"
       className="absolute inset-0 z-30 flex flex-col"
       style={{ backgroundColor: 'var(--ca-surface-solid)' }}
@@ -188,6 +194,7 @@ export function MermaidLightbox({ svgMarkup, onClose }: MermaidLightboxProps) {
         </div>
 
         <button
+          ref={closeBtnRef}
           type="button"
           onClick={onClose}
           aria-label="Close enlarged diagram"

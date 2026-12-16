@@ -1,3 +1,8 @@
+import {
+  isContextInvalidatedError,
+  isExtensionContextValid,
+  markExtensionContextInvalidated,
+} from '../content/extensionContext';
 import type { RepoRef } from './repoParser';
 import type {
   DiagramResult,
@@ -37,6 +42,9 @@ export type WorkerRequest =
   | {
       type: 'GET_WIKI_KNOWN_FILES';
       repo: RepoRef;
+    }
+  | {
+      type: 'CLEAR_CACHES';
     };
 
 export type PongResponse =
@@ -71,13 +79,24 @@ export type KnownFilesWorkerResponse =
       error: string;
     };
 
+export type ClearCachesWorkerResponse =
+  | {
+      ok: true;
+      clearedStorageKeys: number;
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
 export type WorkerResponse =
   | PongResponse
   | ProviderWorkerResponse<WikiTopic[]>
   | ProviderWorkerResponse<WikiPageSlice>
   | ProviderWorkerResponse<DiagramResult>
   | ProviderWorkerResponse<WikiAnswer>
-  | KnownFilesWorkerResponse;
+  | KnownFilesWorkerResponse
+  | ClearCachesWorkerResponse;
 
 export async function sendWorkerMessage(
   request: { type: 'PING'; timestamp: number }
@@ -97,7 +116,18 @@ export async function sendWorkerMessage(
 export async function sendWorkerMessage(
   request: { type: 'GET_WIKI_KNOWN_FILES'; repo: RepoRef }
 ): Promise<KnownFilesWorkerResponse>;
+export async function sendWorkerMessage(
+  request: { type: 'CLEAR_CACHES' }
+): Promise<ClearCachesWorkerResponse>;
 export async function sendWorkerMessage(request: WorkerRequest): Promise<WorkerResponse> {
+  if (!isExtensionContextValid()) {
+    markExtensionContextInvalidated();
+    return {
+      ok: false,
+      error: 'CodeAtlas was updated or reloaded. Refresh the page to continue.',
+    };
+  }
+
   try {
     const response = (await chrome.runtime.sendMessage(request)) as WorkerResponse | undefined;
     if (!response) {
@@ -105,6 +135,13 @@ export async function sendWorkerMessage(request: WorkerRequest): Promise<WorkerR
     }
     return response;
   } catch (err) {
+    if (isContextInvalidatedError(err)) {
+      markExtensionContextInvalidated();
+      return {
+        ok: false,
+        error: 'CodeAtlas was updated or reloaded. Refresh the page to continue.',
+      };
+    }
     return {
       ok: false,
       error: err instanceof Error ? err.message : String(err),

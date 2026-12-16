@@ -2,6 +2,12 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import { sendWorkerMessage } from '../shared/messages';
 import type { RepoRef } from '../shared/repoParser';
 import {
+  DEFAULT_SETTINGS,
+  type CodeAtlasSettings,
+} from '../shared/settings';
+import {
+  V2_BUTTONS_KEY,
+  V2_WINDOWS_KEY,
   loadPersistedAskHistory,
   loadPersistedUiState,
   saveButtonsState,
@@ -18,6 +24,7 @@ import {
   clampWindowRect,
   getDefaultWindowRect,
   getDefaultWindowsState,
+  normalizePersistedState,
   type ButtonPosition,
   type ButtonsState,
   type ViewportSize,
@@ -32,6 +39,7 @@ import {
 import { DiagramView } from './components/DiagramView';
 import { FloatingButton } from './components/FloatingButton';
 import { FloatingWindow } from './components/FloatingWindow';
+import { verifyExtensionContext } from './extensionContext';
 import { OverviewView, type OverviewHeaderMeta } from './overview/OverviewView';
 import type { ThemeMode } from './theme';
 
@@ -39,6 +47,7 @@ interface AppProps {
   repo: RepoRef | null;
   theme: ThemeMode;
   shadowRoot: ShadowRoot;
+  settings?: CodeAtlasSettings;
 }
 
 function getViewportSize(): ViewportSize {
@@ -73,7 +82,12 @@ function DiagramIcon() {
   );
 }
 
-export function App({ repo, theme, shadowRoot }: AppProps) {
+export function App({
+  repo,
+  theme,
+  shadowRoot,
+  settings = DEFAULT_SETTINGS,
+}: AppProps) {
   const [viewport, setViewport] = useState<ViewportSize>(getViewportSize);
   const [buttons, setButtons] = useState<ButtonsState>(DEFAULT_BUTTONS_STATE);
   const [windows, setWindows] = useState<WindowsState>(() =>
@@ -83,7 +97,6 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
   const [workerStatus, setWorkerStatus] = useState<string>('checking...');
   const [mainMaximized, setMainMaximized] = useState<boolean>(false);
   const [askOpen, setAskOpen] = useState<boolean>(false);
-  // Session-only in-memory Q&A store per repo (never persisted to storage; cleared on page reload)
   const [askSessions, dispatchAskSession] = useReducer(askSessionReducer, {});
   const [overviewMeta, setOverviewMeta] = useState<OverviewHeaderMeta>({
     showDrawerToggle: false,
@@ -96,11 +109,37 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
 
   const mainWindowRef = useRef<HTMLElement>(null);
   const diagramWindowRef = useRef<HTMLElement>(null);
+  const mainCloseBtnRef = useRef<HTMLButtonElement>(null);
+  const diagramCloseBtnRef = useRef<HTMLButtonElement>(null);
+  const mainLauncherRef = useRef<HTMLButtonElement>(null);
+  const diagramLauncherRef = useRef<HTMLButtonElement>(null);
+  const pendingFocusOpenRef = useRef<WindowId | null>(null);
+  const prevMainOpenRef = useRef<boolean>(false);
+  const prevDiagramOpenRef = useRef<boolean>(false);
   const mainEscapeRef = useRef<(() => boolean) | null>(null);
   const mainInnerEscapeRef = useRef<(() => boolean) | null>(null);
   const toggleOverviewDrawerRef = useRef<(() => void) | null>(null);
   const diagramEscapeRef = useRef<(() => boolean) | null>(null);
   const diagramInnerEscapeRef = useRef<(() => boolean) | null>(null);
+
+  const defaultOpacityRef = useRef<number>(settings.defaultOpacity);
+  defaultOpacityRef.current = settings.defaultOpacity;
+
+  // Sync live defaultOpacity changes from Options even before any window state was saved
+  useEffect(() => {
+    setWindows((prev) => {
+      if (
+        prev.main.opacity === settings.defaultOpacity &&
+        prev.diagram.opacity === settings.defaultOpacity
+      ) {
+        return prev;
+      }
+      return {
+        main: { ...prev.main, opacity: settings.defaultOpacity },
+        diagram: { ...prev.diagram, opacity: settings.defaultOpacity },
+      };
+    });
+  }, [settings.defaultOpacity]);
 
   useEffect(() => {
     let cancelled = false;
@@ -127,6 +166,81 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
       cancelled = true;
     };
   }, []);
+
+  // Apply live Options updates (opacity sync, reset layout) across open GitHub tabs
+  useEffect(() => {
+    if (
+      typeof chrome !== 'object' ||
+      chrome === null ||
+      !chrome.storage?.onChanged?.addListener
+    ) {
+      return;
+    }
+
+    const onStorageChanged = (
+      changes: Record<string, chrome.storage.StorageChange>,
+      areaName: string
+    ) => {
+      if (areaName !== 'local') return;
+      if (!verifyExtensionContext()) return;
+      const vp = getViewportSize();
+
+      if (changes[V2_BUTTONS_KEY]) {
+        const nextBtns = normalizePersistedState(
+          { v2Buttons: changes[V2_BUTTONS_KEY].newValue },
+          vp
+        ).buttons;
+        setButtons(nextBtns);
+      }
+
+      if (changes[V2_WINDOWS_KEY]) {
+        const newWin = changes[V2_WINDOWS_KEY].newValue;
+        if (newWin === undefined) {
+          const fresh = getDefaultWindowsState(vp);
+          fresh.main.opacity = defaultOpacityRef.current;
+          fresh.diagram.opacity = defaultOpacityRef.current;
+          setMainMaximized(false);
+          setDiagramMaximized(false);
+          setWindows(fresh);
+        } else {
+          const nextWins = normalizePersistedState({ v2Windows: newWin }, vp).windows;
+          setWindows(nextWins);
+        }
+      }
+    };
+
+    chrome.storage.onChanged.addListener(onStorageChanged);
+    return () => {
+      try {
+        chrome.storage.onChanged.removeListener(onStorageChanged);
+      } catch {
+        // Runtime already invalidated
+      }
+    };
+  }, []);
+
+  // Move focus into a window when opened via launcher, and back to launcher on close
+  useEffect(() => {
+    const mainNow = windows.main.isOpen;
+    if (mainNow && !prevMainOpenRef.current && pendingFocusOpenRef.current === 'main') {
+      pendingFocusOpenRef.current = null;
+      mainCloseBtnRef.current?.focus();
+    } else if (!mainNow && prevMainOpenRef.current) {
+      mainLauncherRef.current?.focus();
+    }
+    prevMainOpenRef.current = mainNow;
+  }, [windows.main.isOpen]);
+
+  useEffect(() => {
+    const diagNow = windows.diagram.isOpen;
+    if (diagNow && !prevDiagramOpenRef.current && pendingFocusOpenRef.current === 'diagram') {
+      pendingFocusOpenRef.current = null;
+      diagramCloseBtnRef.current?.focus();
+    } else if (!diagNow && prevDiagramOpenRef.current) {
+      diagramLauncherRef.current?.focus();
+    }
+    prevDiagramOpenRef.current = diagNow;
+  }, [windows.diagram.isOpen]);
 
   useEffect(() => {
     const onResize = () => {
@@ -243,20 +357,23 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
   };
 
   const toggleWindow = (id: WindowId) => {
+    const opening = !windows[id].isOpen;
+    if (opening) {
+      pendingFocusOpenRef.current = id;
+    }
     setWindows((prev) => {
-      const opening = !prev[id].isOpen;
       const next: WindowsState = {
         ...prev,
         [id]: {
           ...prev[id],
-          isOpen: opening,
+          isOpen: !prev[id].isOpen,
           rect: clampWindowRect(prev[id].rect, viewport),
         },
       };
       void saveWindowsState(next);
       return next;
     });
-    if (!windows[id].isOpen) {
+    if (opening) {
       focusWindow(id);
     }
   };
@@ -373,6 +490,7 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
           zIndex={zIndexFor('main')}
           subtitle={import.meta.env.DEV ? `Worker: ${workerStatus}` : undefined}
           windowRef={mainWindowRef}
+          closeButtonRef={mainCloseBtnRef}
           escapeDismissRef={mainEscapeRef}
           contentClassName="flex-1 min-h-0 flex flex-col overflow-hidden"
           onFocus={() => focusWindow('main')}
@@ -448,6 +566,7 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
           opacity={windows.diagram.opacity}
           zIndex={zIndexFor('diagram')}
           windowRef={diagramWindowRef}
+          closeButtonRef={diagramCloseBtnRef}
           escapeDismissRef={diagramEscapeRef}
           contentClassName="flex-1 min-h-0 flex flex-col overflow-hidden"
           onFocus={() => focusWindow('diagram')}
@@ -473,12 +592,13 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
         </FloatingWindow>
       )}
 
-      {!windows.main.isOpen && (
+      {!settings.hideFloatingButtons && !windows.main.isOpen && (
         <FloatingButton
+          buttonRef={mainLauncherRef}
           position={buttons.main}
           viewport={viewport}
           isOpen={windows.main.isOpen}
-          ariaLabel="Open CodeAtlas window"
+          ariaLabel="Open CodeAtlas Overview and Ask window"
           title="CodeAtlas (Overview & Ask)"
           onToggle={() => toggleWindow('main')}
           onPositionChange={(nextPos) => updateButton('main', nextPos)}
@@ -487,8 +607,9 @@ export function App({ repo, theme, shadowRoot }: AppProps) {
         </FloatingButton>
       )}
 
-      {!windows.diagram.isOpen && (
+      {!settings.hideFloatingButtons && !windows.diagram.isOpen && (
         <FloatingButton
+          buttonRef={diagramLauncherRef}
           position={buttons.diagram}
           viewport={viewport}
           isOpen={windows.diagram.isOpen}

@@ -69,11 +69,12 @@ async function runBuild() {
     },
   });
 
-  // 3. Lazy Mermaid extension iframe page + code-split chunks.
+  // 3. Lazy Mermaid extension iframe page, Options UI, and code-split chunks.
   await build({
     root: rootDir,
     mode,
     configFile: false,
+    plugins: [react()],
     define: sharedDefine,
     build: {
       outDir: distDir,
@@ -83,10 +84,12 @@ async function runBuild() {
       rollupOptions: {
         input: {
           'diagram-frame': resolve(rootDir, 'diagram-frame.html'),
+          options: resolve(rootDir, 'options.html'),
         },
         output: {
           entryFileNames: '[name].js',
           chunkFileNames: 'chunks/[name]-[hash].js',
+          assetFileNames: 'assets/[name]-[hash][extname]',
         },
       },
     },

@@ -104,6 +104,16 @@ async function handleWorkerRequest(message: WorkerRequest): Promise<WorkerRespon
       return { ok: true, paths: [] };
     }
 
+    case 'CLEAR_CACHES': {
+      await wikiIdbCache.clear();
+      const all = await chrome.storage.local.get(null);
+      const cacheKeys = Object.keys(all).filter((k) => k.startsWith('codeatlas:cache:'));
+      if (cacheKeys.length > 0) {
+        await chrome.storage.local.remove(cacheKeys);
+      }
+      return { ok: true, clearedStorageKeys: cacheKeys.length };
+    }
+
     default:
       return { ok: false, error: 'Unsupported message type' };
   }

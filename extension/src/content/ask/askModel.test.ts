@@ -14,6 +14,7 @@ import {
   getRepoSession,
   isAllowedDeepWikiSearchUrl,
   linkifyKnownBacktickPaths,
+  mergeMentionedFiles,
   normalizePersistedAskHistory,
   updatePersistedAskHistoryMap,
   validateQuestionInput,
@@ -243,6 +244,29 @@ describe('askModel', () => {
     // Clearing repo empties persisted entries
     const clearedMap = updatePersistedAskHistoryMap(updated, react, [], now);
     expect(clearedMap['facebook/react']).toBeUndefined();
+  });
+
+  it('re-linkifies existing answers and merges mentioned files when known wiki paths arrive later', () => {
+    const react = { owner: 'facebook', repo: 'react' };
+    const answerMarkdown = 'Entry points live in `src/index.ts` and `src/worker.ts`.';
+    const initialKnown = buildKnownFileSet([]);
+    expect(linkifyKnownBacktickPaths(answerMarkdown, react, initialKnown)).toBe(answerMarkdown);
+    const initialFiles = extractMentionedKnownFiles(answerMarkdown, react, initialKnown);
+    expect(initialFiles).toEqual([]);
+
+    const lateKnown = buildKnownFileSet(['src/index.ts', 'src/worker.ts']);
+    const relinkified = linkifyKnownBacktickPaths(answerMarkdown, react, lateKnown);
+    expect(relinkified).toContain(
+      '[`src/index.ts`](https://github.com/facebook/react/blob/HEAD/src/index.ts)'
+    );
+    expect(relinkified).toContain(
+      '[`src/worker.ts`](https://github.com/facebook/react/blob/HEAD/src/worker.ts)'
+    );
+
+    const lateFiles = extractMentionedKnownFiles(answerMarkdown, react, lateKnown);
+    const merged = mergeMentionedFiles(initialFiles, lateFiles);
+    expect(merged.map((f) => f.path)).toEqual(['src/index.ts', 'src/worker.ts']);
+    expect(mergeMentionedFiles(merged, lateFiles)).toHaveLength(2);
   });
 });
 

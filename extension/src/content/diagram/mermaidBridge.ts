@@ -1,18 +1,48 @@
 import type { WikiTopic } from '../../shared/types';
+import {
+  isContextInvalidatedError,
+  isExtensionContextValid,
+  markExtensionContextInvalidated,
+} from '../extensionContext';
 import type { RenderedMarkdownResult } from '../overview/markdownRenderer';
 
-let framePromise: Promise<{
+interface FrameHandle {
   iframe: HTMLIFrameElement;
   extOrigin: string;
-}> | null = null;
+}
+
+let framePromise: Promise<FrameHandle> | null = null;
+let activeIframe: HTMLIFrameElement | null = null;
+let frameBootAbort: (() => void) | null = null;
+const pendingCleanup = new Set<() => void>();
 
 let nextRequestId = 1;
 
-function ensureRenderFrame(): Promise<{ iframe: HTMLIFrameElement; extOrigin: string }> {
+function ensureRenderFrame(): Promise<FrameHandle> {
   if (framePromise) return framePromise;
 
+  if (!isExtensionContextValid()) {
+    markExtensionContextInvalidated();
+    return Promise.reject(
+      new Error('CodeAtlas was updated or reloaded. Refresh the page to continue.')
+    );
+  }
+
   framePromise = new Promise((resolve, reject) => {
-    const extOrigin = new URL(chrome.runtime.getURL('')).origin;
+    let extOrigin: string;
+    let frameUrl: string;
+    try {
+      extOrigin = new URL(chrome.runtime.getURL('')).origin;
+      frameUrl = chrome.runtime.getURL('diagram-frame.html');
+    } catch (err) {
+      framePromise = null;
+      if (isContextInvalidatedError(err)) {
+        markExtensionContextInvalidated();
+      }
+      reject(err instanceof Error ? err : new Error(String(err)));
+      return;
+    }
+
     const iframe = document.createElement('iframe');
     iframe.setAttribute('aria-hidden', 'true');
     iframe.tabIndex = -1;
@@ -24,38 +54,72 @@ function ensureRenderFrame(): Promise<{ iframe: HTMLIFrameElement; extOrigin: st
     iframe.style.opacity = '0';
     iframe.style.pointerEvents = 'none';
     iframe.style.border = '0';
+    activeIframe = iframe;
+
+    let settled = false;
+    const cleanupBoot = () => {
+      window.clearTimeout(timer);
+      iframe.removeEventListener('load', onLoad);
+      iframe.removeEventListener('error', onError);
+      frameBootAbort = null;
+    };
 
     const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanupBoot();
       framePromise = null;
+      activeIframe = null;
       iframe.remove();
       reject(new Error('Diagram renderer timed out while loading.'));
     }, 15_000);
 
-    iframe.addEventListener(
-      'load',
-      () => {
-        window.clearTimeout(timer);
-        resolve({ iframe, extOrigin });
-      },
-      { once: true }
-    );
+    const onLoad = () => {
+      if (settled) return;
+      settled = true;
+      cleanupBoot();
+      resolve({ iframe, extOrigin });
+    };
 
-    iframe.addEventListener(
-      'error',
-      () => {
-        window.clearTimeout(timer);
-        framePromise = null;
-        iframe.remove();
-        reject(new Error('Failed to load diagram renderer frame.'));
-      },
-      { once: true }
-    );
+    const onError = () => {
+      if (settled) return;
+      settled = true;
+      cleanupBoot();
+      framePromise = null;
+      activeIframe = null;
+      iframe.remove();
+      reject(new Error('Failed to load diagram renderer frame.'));
+    };
 
-    iframe.src = chrome.runtime.getURL('diagram-frame.html');
+    frameBootAbort = () => {
+      if (settled) return;
+      settled = true;
+      cleanupBoot();
+      reject(new Error('Diagram renderer destroyed.'));
+    };
+
+    iframe.addEventListener('load', onLoad, { once: true });
+    iframe.addEventListener('error', onError, { once: true });
+
+    iframe.src = frameUrl;
     (document.body ?? document.documentElement).appendChild(iframe);
   });
 
   return framePromise;
+}
+
+export function destroyRenderFrame(): void {
+  frameBootAbort?.();
+  frameBootAbort = null;
+  for (const abortPending of Array.from(pendingCleanup)) {
+    abortPending();
+  }
+  pendingCleanup.clear();
+  if (activeIframe) {
+    activeIframe.remove();
+    activeIframe = null;
+  }
+  framePromise = null;
 }
 
 async function postToRenderFrame<T>(
@@ -70,8 +134,25 @@ async function postToRenderFrame<T>(
   const requestId = nextRequestId++;
 
   return new Promise<T>((resolve, reject) => {
-    const timer = window.setTimeout(() => {
+    let settled = false;
+
+    const finish = () => {
       window.removeEventListener('message', onMessage);
+      window.clearTimeout(timer);
+      pendingCleanup.delete(onDestroy);
+    };
+
+    const onDestroy = () => {
+      if (settled) return;
+      settled = true;
+      finish();
+      reject(new Error('Diagram renderer destroyed.'));
+    };
+
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      finish();
       reject(new Error(timeoutMessage));
     }, timeoutMs);
 
@@ -80,8 +161,9 @@ async function postToRenderFrame<T>(
       const msg = ev.data as Record<string, unknown> | undefined;
       if (!msg || msg.type !== responseType || msg.requestId !== requestId) return;
 
-      window.removeEventListener('message', onMessage);
-      window.clearTimeout(timer);
+      if (settled) return;
+      settled = true;
+      finish();
 
       const extracted = msg.ok ? extractResult(msg) : undefined;
       if (extracted !== undefined) {
@@ -91,6 +173,7 @@ async function postToRenderFrame<T>(
       }
     };
 
+    pendingCleanup.add(onDestroy);
     window.addEventListener('message', onMessage);
     iframe.contentWindow?.postMessage(
       {
