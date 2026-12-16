@@ -16,7 +16,7 @@ import { buildKnownFileSet, linkifyKnownBacktickPaths } from '../ask/askModel';
 
 const FIXTURE_ROOT = resolve(
   dirname(fileURLToPath(import.meta.url)),
-  '../../../../spikes/fixtures'
+  '../../../fixtures'
 );
 
 function loadDeepWikiFixturePair(

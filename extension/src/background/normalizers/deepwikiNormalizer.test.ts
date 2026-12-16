@@ -10,7 +10,7 @@ import {
 import type { McpToolCallResult } from '../mcp/mcpParser';
 
 function loadFixtureResponse(filename: string, subdir: 'deepwiki' | 'trimmed' = 'deepwiki'): McpToolCallResult {
-  const url = new URL(`../../../../spikes/fixtures/${subdir}/${filename}`, import.meta.url);
+  const url = new URL(`../../../fixtures/${subdir}/${filename}`, import.meta.url);
   const raw = JSON.parse(readFileSync(url, 'utf8')) as {
     response: McpToolCallResult;
   };

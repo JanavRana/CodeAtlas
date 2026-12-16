@@ -4,7 +4,7 @@ import { normalizeGitDiagramResult } from './gitdiagramNormalizer';
 import type { McpToolCallResult } from '../mcp/mcpParser';
 
 function loadFixtureResponse(filename: string): McpToolCallResult {
-  const url = new URL(`../../../../spikes/fixtures/gitdiagram/${filename}`, import.meta.url);
+  const url = new URL(`../../../fixtures/gitdiagram/${filename}`, import.meta.url);
   const raw = JSON.parse(readFileSync(url, 'utf8')) as {
     response: McpToolCallResult;
   };

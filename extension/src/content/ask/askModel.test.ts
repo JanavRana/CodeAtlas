@@ -20,13 +20,13 @@ import {
   validateQuestionInput,
 } from './askModel';
 
-const SPIKES_FIXTURES_DIR = resolve(
+const FIXTURES_DIR = resolve(
   dirname(fileURLToPath(import.meta.url)),
-  '../../../../spikes/fixtures'
+  '../../../fixtures'
 );
 
 function loadDeepWikiText(file: string, subdir: 'deepwiki' | 'trimmed' = 'deepwiki'): string {
-  const json = JSON.parse(readFileSync(resolve(SPIKES_FIXTURES_DIR, subdir, file), 'utf8')) as {
+  const json = JSON.parse(readFileSync(resolve(FIXTURES_DIR, subdir, file), 'utf8')) as {
     response: { structuredContent: { result: string } };
   };
   return json.response.structuredContent.result;

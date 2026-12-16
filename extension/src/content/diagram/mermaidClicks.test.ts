@@ -7,7 +7,7 @@ import {
 
 function loadDiagramMermaid(fixtureFile: string): string {
   const url = new URL(
-    `../../../../spikes/fixtures/gitdiagram/${fixtureFile}`,
+    `../../../fixtures/gitdiagram/${fixtureFile}`,
     import.meta.url
   );
   const raw = JSON.parse(readFileSync(url, 'utf8')) as {
