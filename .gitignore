@@ -12,5 +12,3 @@ coverage/
 playwright-report/
 test-results/
 .DS_Store
-spikes/fixtures/deepwiki/read_wiki_contents__facebook__react.json
-spikes/fixtures/deepwiki/read_wiki_contents__torvalds__linux.json
