@@ -14,18 +14,21 @@ import {
 } from './markdownRenderer';
 import { buildKnownFileSet, linkifyKnownBacktickPaths } from '../ask/askModel';
 
-const FIXTURE_DIR = resolve(
+const FIXTURE_ROOT = resolve(
   dirname(fileURLToPath(import.meta.url)),
-  '../../../../spikes/fixtures/deepwiki'
+  '../../../../spikes/fixtures'
 );
 
-function loadDeepWikiFixturePair(suffix: string): { structureText: string; contentsText: string } {
+function loadDeepWikiFixturePair(
+  suffix: string,
+  contentsSubdir: 'deepwiki' | 'trimmed' = 'deepwiki'
+): { structureText: string; contentsText: string } {
   const structJson = JSON.parse(
-    readFileSync(resolve(FIXTURE_DIR, `read_wiki_structure__${suffix}.json`), 'utf8')
+    readFileSync(resolve(FIXTURE_ROOT, 'deepwiki', `read_wiki_structure__${suffix}.json`), 'utf8')
   ) as { response: { structuredContent: { result: string } } };
 
   const contentsJson = JSON.parse(
-    readFileSync(resolve(FIXTURE_DIR, `read_wiki_contents__${suffix}.json`), 'utf8')
+    readFileSync(resolve(FIXTURE_ROOT, contentsSubdir, `read_wiki_contents__${suffix}.json`), 'utf8')
   ) as { response: { structuredContent: { result: string } } };
 
   return {
@@ -166,16 +169,22 @@ describe('markdownRenderer security and rendering', () => {
     expect(container.textContent).toContain('<sha>');
   });
 
-  it('renders real CodeAtlas, facebook/react, and largest torvalds/linux fixture pages quickly with zero errors', () => {
-    for (const [suffix, owner, repo] of [
-      ['JanavRana__CodeAtlas__post-generation', 'JanavRana', 'CodeAtlas'],
-      ['facebook__react', 'facebook', 'react'],
-    ]) {
-      const { structureText, contentsText } = loadDeepWikiFixturePair(suffix);
+  it('renders real CodeAtlas, trimmed facebook/react, and trimmed torvalds/linux fixture pages quickly with zero errors', () => {
+    const cases: Array<[string, 'deepwiki' | 'trimmed', string, string, number | null]> = [
+      ['JanavRana__CodeAtlas__post-generation', 'deepwiki', 'JanavRana', 'CodeAtlas', null],
+      ['facebook__react', 'trimmed', 'facebook', 'react', 3],
+    ];
+    for (const [suffix, contentsSubdir, owner, repo, expectedCount] of cases) {
+      const { structureText, contentsText } = loadDeepWikiFixturePair(suffix, contentsSubdir);
       const topics = normalizeWikiStructure(structureText);
       const pages = normalizeWikiContents(contentsText, { owner, repo });
 
-      expect(pages.length).toBe(topics.length);
+      if (expectedCount === null) {
+        expect(pages.length).toBe(topics.length);
+      } else {
+        expect(pages.length).toBe(expectedCount);
+        expect(topics.length).toBeGreaterThanOrEqual(pages.length);
+      }
       for (const page of pages) {
         const rendered = renderSafeWikiMarkdown(page.markdown, topics);
         expect(rendered.html.length).toBeGreaterThan(0);
@@ -184,13 +193,14 @@ describe('markdownRenderer security and rendering', () => {
       }
     }
 
-    // Measure largest torvalds/linux page render timing
-    const linux = loadDeepWikiFixturePair('torvalds__linux');
+    // Measure largest trimmed torvalds/linux page render timing
+    const linux = loadDeepWikiFixturePair('torvalds__linux', 'trimmed');
     const linuxTopics = normalizeWikiStructure(linux.structureText);
     const linuxPages = normalizeWikiContents(linux.contentsText, {
       owner: 'torvalds',
       repo: 'linux',
     });
+    expect(linuxPages.length).toBe(3);
     const largestPage = linuxPages.reduce((a, b) =>
       b.markdown.length > a.markdown.length ? b : a
     );

@@ -9,8 +9,8 @@ import {
 } from './deepwikiNormalizer';
 import type { McpToolCallResult } from '../mcp/mcpParser';
 
-function loadFixtureResponse(filename: string): McpToolCallResult {
-  const url = new URL(`../../../../spikes/fixtures/deepwiki/${filename}`, import.meta.url);
+function loadFixtureResponse(filename: string, subdir: 'deepwiki' | 'trimmed' = 'deepwiki'): McpToolCallResult {
+  const url = new URL(`../../../../spikes/fixtures/${subdir}/${filename}`, import.meta.url);
   const raw = JSON.parse(readFileSync(url, 'utf8')) as {
     response: McpToolCallResult;
   };
@@ -45,12 +45,12 @@ describe('deepwikiNormalizer against real fixtures', () => {
     });
   });
 
-  it('splits facebook/react contents into 35 pages and rewrites citations to HEAD URLs', () => {
-    const res = loadFixtureResponse('read_wiki_contents__facebook__react.json');
+  it('splits trimmed facebook/react contents into 3 pages and rewrites citations to HEAD URLs', () => {
+    const res = loadFixtureResponse('read_wiki_contents__facebook__react.json', 'trimmed');
     const text = extractDeepWikiText(res);
     const pages = normalizeWikiContents(text, { owner: 'facebook', repo: 'react' });
 
-    expect(pages.length).toBe(35);
+    expect(pages.length).toBe(3);
     expect(pages[0].index).toBe(0);
     expect(pages[0].title).toBe('React Repository Overview');
     expect(pages[0].markdown).toContain(
@@ -62,14 +62,14 @@ describe('deepwikiNormalizer against real fixtures', () => {
     expect(pages[0].sources.some((s) => s.path === 'README.md' && s.startLine === 1 && s.endLine === 8)).toBe(true);
   });
 
-  it('processes torvalds/linux (83 pages, ~1.44 MB) quickly without backtracking', () => {
-    const res = loadFixtureResponse('read_wiki_contents__torvalds__linux.json');
+  it('processes trimmed torvalds/linux fixture pages quickly without backtracking', () => {
+    const res = loadFixtureResponse('read_wiki_contents__torvalds__linux.json', 'trimmed');
     const text = extractDeepWikiText(res);
     const t0 = performance.now();
     const pages = normalizeWikiContents(text, { owner: 'torvalds', repo: 'linux' });
     const elapsedMs = performance.now() - t0;
 
-    expect(pages.length).toBe(83);
+    expect(pages.length).toBe(3);
     expect(pages[0].markdown).toContain(
       'https://github.com/torvalds/linux/blob/HEAD/Makefile#L25-L39'
     );

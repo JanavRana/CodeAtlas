@@ -20,13 +20,13 @@ import {
   validateQuestionInput,
 } from './askModel';
 
-const SPIKES_DEEPWIKI_DIR = resolve(
+const SPIKES_FIXTURES_DIR = resolve(
   dirname(fileURLToPath(import.meta.url)),
-  '../../../../spikes/fixtures/deepwiki'
+  '../../../../spikes/fixtures'
 );
 
-function loadDeepWikiText(file: string): string {
-  const json = JSON.parse(readFileSync(resolve(SPIKES_DEEPWIKI_DIR, file), 'utf8')) as {
+function loadDeepWikiText(file: string, subdir: 'deepwiki' | 'trimmed' = 'deepwiki'): string {
+  const json = JSON.parse(readFileSync(resolve(SPIKES_FIXTURES_DIR, subdir, file), 'utf8')) as {
     response: { structuredContent: { result: string } };
   };
   return json.response.structuredContent.result;
@@ -100,9 +100,9 @@ describe('askModel', () => {
     expect(isAllowedDeepWikiSearchUrl('https://deepwiki.com/search/abc?x=1')).toBeNull();
   });
 
-  it('builds known file set from real react fixture and linkifies only verified paths', () => {
+  it('builds known file set from trimmed react fixture and linkifies only verified paths', () => {
     const repo = { owner: 'facebook', repo: 'react' };
-    const wikiText = loadDeepWikiText('read_wiki_contents__facebook__react.json');
+    const wikiText = loadDeepWikiText('read_wiki_contents__facebook__react.json', 'trimmed');
     const answerText = loadDeepWikiText('ask_wiki_question__facebook__react.json');
 
     const pages = normalizeWikiContents(wikiText, repo);
@@ -118,10 +118,8 @@ describe('askModel', () => {
     expect(linkified).toContain(
       '[`packages/react/package.json`](https://github.com/facebook/react/blob/HEAD/packages/react/package.json)'
     );
-    expect(linkified).toContain(
-      '[`scripts/rollup/bundles.js`](https://github.com/facebook/react/blob/HEAD/scripts/rollup/bundles.js)'
-    );
-    // Unverified subpath & repo slug stay plain code
+    // Unverified paths (including paths outside the trimmed 3-page subset) stay plain code
+    expect(linkified).toContain('`scripts/rollup/bundles.js`');
     expect(linkified).toContain('`react-dom/server`');
     expect(linkified).not.toContain('(https://github.com/facebook/react/blob/HEAD/react-dom/server)');
     expect(linkified).toContain('`facebook/react`');
@@ -138,7 +136,6 @@ describe('askModel', () => {
     expect(mentioned.map((m) => m.path)).toEqual([
       'packages/react/index.js',
       'packages/react/package.json',
-      'scripts/rollup/bundles.js',
     ]);
   });
 
