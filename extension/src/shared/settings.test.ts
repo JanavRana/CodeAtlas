@@ -41,7 +41,7 @@ describe('settings normalization', () => {
         hideFloatingButtons: true,
       })
     ).toEqual({
-      defaultOpacity: 0.6,
+      defaultOpacity: 0.3,
       themeOverride: 'dark',
       hideFloatingButtons: true,
     });

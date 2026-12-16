@@ -14,7 +14,7 @@ import {
 } from '../shared/storage';
 import { MAX_WINDOW_OPACITY, clampOpacity } from '../shared/windowLayout';
 
-const SLIDER_MIN_OPACITY = 0.6;
+const SLIDER_MIN_OPACITY = 0.3;
 
 const THEME_OPTIONS: Array<{ value: ThemePreference; label: string }> = [
   { value: 'auto', label: 'Auto (match GitHub)' },
@@ -145,7 +145,7 @@ export function OptionsApp() {
             }}
           />
           <p className="ca-opt-hint">
-            Applies to new windows and syncs open windows between 60% and 100%.
+            Applies to new windows and syncs open windows between 30% and 100%.
           </p>
         </div>
 

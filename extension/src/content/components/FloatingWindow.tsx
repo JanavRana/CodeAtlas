@@ -10,7 +10,7 @@ import {
 
 type ResizeDirection = 'e' | 's' | 'se';
 
-const SLIDER_MIN_OPACITY = 0.6;
+const SLIDER_MIN_OPACITY = 0.3;
 
 interface FloatingWindowProps {
   id: WindowId;
